@@ -110,8 +110,8 @@ return function(t,fresh)
     equal(table.concat(field(expanded,"metric:","Total Gold","tooltip").lines,"\n"):find("Excluded prices: 2",1,true) ~= nil,true,"finished unresolved prices are labeled as excluded")
     equal(table.concat(field(expanded,"metric:","Total Gold","tooltip").lines,"\n"):find("Incomplete · frozen",1,true) ~= nil,true,"frozen status stays with Gold")
     near(record.metrics.Gold.total,before,"building the view does not change recorded amounts")
-    record.events=nil; record.detailsExpired=true
-    equal(field(view:BuildMetricRows(record,false,"Income"),"events:","Events"),"Details expired; summary preserved","expired details remain distinguishable from zero events")
+    record.goldGroups=nil; record.detailsExpired=true
+    equal(field(view:BuildMetricRows(record,false,"Income"),"events:","Events"),"Item totals unavailable; summary preserved","unavailable item totals remain distinguishable from zero events")
 
     equal(view:HasExperience(record),true,"archived XP visibility uses captured start context")
     t.progress({level=60,xp=0,maximum=0})

@@ -157,10 +157,12 @@ function Session:GetSnapshot(details)
     local gold = PerHour.Modules.Gold.State
     local coins, items, expenses, pending = 0, 0, 0, 0
     for _, entry in ipairs(gold.History) do
-        if entry.pending then pending = pending + 1
-        elseif entry.direction < 0 then expenses = expenses - entry.amount
-        elseif entry.itemID then items = items + entry.amount
-        else coins = coins + entry.amount end
+        if not PerHour.GoldGroups:IsIgnored(gold.Ignored,entry) then
+            if entry.pending then pending = pending + 1
+            elseif entry.direction < 0 then expenses = expenses - entry.amount
+            elseif entry.itemID then items = items + entry.amount
+            else coins = coins + entry.amount end
+        end
     end
     record.gold = gold.RecoveredSummary and PerHour.Copy(gold.RecoveredSummary) or { coins=coins, items=items, expenses=expenses }
     record.metrics.Gold.pending = pending > 0
@@ -169,10 +171,7 @@ function Session:GetSnapshot(details)
     record.reputation = PerHour.Copy(rep.RecoveredFactions or rep.Factions)
     record.reputationFaction = PerHour.Modules.Reputation.State.LastFactionID
     if details then
-        record.events = {}
-        local first = math.max(1, #gold.History - Store.EventLimit + 1)
-        for index=first,#gold.History do record.events[#record.events+1] = PerHour.Copy(gold.History[index]) end
-        record.eventsLimited = first > 1
+        record.goldGroups = not gold.Disabled and PerHour.GoldGroups:Build(gold.History,nil,gold.Ignored) or nil
         record.segments = PerHour.Copy(PerHour.Modules.Reputation.State.Segments)
     end
     return record
@@ -208,11 +207,12 @@ function Session:Finish(confirmedID)
     local record = self:GetSnapshot(true)
     record.finishedAt, record.paused = Now(), nil
     local gold = PerHour.Modules.Gold.State
-    record.metrics.Gold.incomplete = gold.Disabled == true or record.metrics.Gold.pending or next(gold.QuestDeliveries) ~= nil
+    record.metrics.Gold.incomplete = gold.Disabled == true or next(gold.PendingPrices) ~= nil or next(gold.QuestDeliveries) ~= nil
         or gold.Expense ~= nil or next(gold.Casts) ~= nil
-    for _, entry in ipairs(record.events) do
-        if entry.pending then entry.pending, entry.excluded = nil, true end
-    end
+    local frozenPrices=0
+    for _,group in ipairs(record.goldGroups or {}) do frozenPrices=frozenPrices+group.pendingCount end
+    record.metrics.Gold.pendingCount=frozenPrices
+    PerHour.GoldGroups:Freeze(record.goldGroups)
     record.metrics.Gold.pending = false
     local archived = Store:Archive(record)
     if PerHour.SessionPanels then PerHour.SessionPanels:SessionFinished(archived) end
@@ -225,6 +225,14 @@ function Session:Rename(name)
     local valid = Store.ValidName(name)
     if not self.Current or not valid then return false end
     self.Current.name = valid
+    self:Save()
+    self:Refresh()
+    return true
+end
+function Session:SetGoldIncluded(recordID,itemID,direction,included)
+    if not self.Current or self.Current.id ~= recordID or self.CheckingPlayed then return false end
+    self:Sample()
+    if not PerHour.Modules.Gold:SetIncluded(itemID,direction,included) then return false end
     self:Save()
     self:Refresh()
     return true

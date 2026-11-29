@@ -6,8 +6,8 @@ pre-revamp tracker sessions or settings.
 | SavedVariable | Scope | Contents |
 | --- | --- | --- |
 | PerHourRevampSettings | Character | Version 1 display preferences, order, visibility, position, minimap angle. |
-| PerHourRevampSession | Character | Version 1 current checkpoint, sequence and recoverable invalid data. |
-| PerHourRevampHistory | Account | Version 1 character directory and independently retained archived sessions. |
+| PerHourRevampSession | Character | Version 2 current checkpoint, sequence and recoverable invalid data. |
+| PerHourRevampHistory | Account | Version 2 character directory and independently retained archived sessions. |
 
 Only SettingsStore.lua and SessionStore.lua access these globals. Account history
 uses player GUIDs, with realm/name fallback, so same-named characters on different
@@ -42,21 +42,62 @@ The session mirrors authoritative duration into each metric; Reputation uses the
 sum of its selected faction's measured intervals for its rate and estimate.
 
 A checkpoint contains a summary record, full module capture contexts and a
-played-time reference. The full active Gold ledger is retained for FIFO and pending
-prices even when the visible journal is capped. Checkpoints are copied at explicit
+played-time reference. The version 2 active Gold context retains the full journal
+for FIFO and pending prices, plus an ignored-item map keyed by item ID and direction.
+This capture context is distinct from finalized aggregates, not a legacy archive
+format. Checkpoints are copied at explicit
 lifecycle/save boundaries; normal timer ticks do not deep-copy the ledger.
 
 ## Frozen records and retention
 
-Finish samples the boundary once, creates a detached summary and event snapshot,
+Finish samples the boundary once, creates a detached summary and Gold aggregates,
 then resets capture state for the next Start. Late callbacks cannot modify the
 archived snapshot or resurrect deleted records. Unknown prices/confirmations are
 excluded and the Gold metric is marked incomplete/frozen.
 
-Each character retains 100 completed summaries, with event/segment details for
-the latest 20. At most 1,000 latest Gold events are consultable for one session.
-Removing details never recomputes totals. Summaries retain faction totals and
+Each character retains 100 completed sessions with complete Gold aggregates by
+item ID/direction or non-item source/direction. Individual Gold events are not
+archived, and there is no 1,000-event limit on these aggregates or live Details.
+Reputation segment details remain limited to the latest 20 sessions; their expiry
+does not remove Gold aggregates or item inclusion choices. Summaries retain faction totals and
 tracked durations, Gold composition, start metadata, flags and context.
+
+An item's inclusion can change in a running, paused or finalized session. All
+occurrences of that item type in one direction share the choice, including future
+occurrences in an open session. Original amounts, quotes and stock allocations
+remain intact. Effective composition and total drive dashboard rates, Details,
+History, comparison and announcements. Restoring uses recorded prices.
+
+## Temporary v1 migration and removal
+
+All conversion from the previous event archive format is isolated in
+`src/stores/GoldAggregateMigration.lua`. `SessionStore:Init` calls it in a marked
+TEMPORARY block before enforcing version 2. It runs only on version 1 containers:
+
+- Complete archived journals become aggregates only when their composition and
+  total exactly match the preserved summary.
+- Truncated, expired or unreadable journals become summary-only version 2 records;
+  they cannot be edited by item. Their original summary is preserved.
+- Old archive events and their retention flag are removed after conversion.
+- Open Gold contexts retain their full FIFO journal, upgrade to version 2 and
+  receive an empty ignored-item map. Ordinary restore still validates that journal.
+- Account migration covers all characters. Each character's open checkpoint
+  migrates when that character loads. Settings and pre-revamp stores are untouched.
+
+The interface, calculations and ordinary record validation read only the new
+archive format. `goldGroups=nil` means item totals are unavailable; it is also the
+normal representation for a recovered summary whose capture context is damaged.
+
+To end migration support in a future version, remove exactly:
+
+1. `src/stores/GoldAggregateMigration.lua`.
+2. Its Script entry in `src/stores/Init.xml`.
+3. The marked TEMPORARY block in `SessionStore:Init`.
+4. `tests/gold-aggregate-migration.lua` and its invocation in `tests/forever.lua`.
+
+Keep version 2 checks. After this removal, a player who skips the migration-capable
+version loses version 1 session/history containers when upgrading; communicate
+this in that release's notes. No deadline or automatic timed deletion is used.
 
 Names are independent from IDs. Duplicate names are valid, Rename trims outer
 whitespace and accepts up to 80 UTF-8 characters, and renaming never changes
@@ -69,7 +110,7 @@ current checkpoints are preserved in a recovery field. A malformed module contex
 isolates that metric for the remainder of the session while preserving readable
 summary data; healthy modules can continue. It remains unavailable/partial and
 Gold finalizes as incomplete. The isolated state survives another checkpoint/reload.
-No migration or fabricated reconstruction is performed.
+Ordinary recovery never converts malformed contexts or invents missing data.
 
 Run lua tests/forever.lua with Lua 5.1. The fixture loads the real TOC/XML,
 native component contracts and embedded libraries; it does not validate drawing

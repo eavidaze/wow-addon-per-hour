@@ -70,41 +70,57 @@ already accepted events remain owned by their original open session.
 
 ## Freeze, persistence and Details
 
-Finish archives immediately and freezes the result. Unknown prices or confirmation
+Finish archives immediately and freezes captured prices and events. Unknown prices or confirmation
 evidence are excluded, with Incomplete · frozen on Gold. A late reply cannot alter
 the archive, revive a deleted record or create old income in the next session.
 The result can be above or below fully observed value because unknown expenses
 are also excluded.
 
 The new current checkpoint stores Gold context under
-PerHourRevampSession.current.modules.Gold. Gold context version 1 retains the full
-active journal and inventory-loss evidence needed to restore FIFO; its amounts
-must match the saved summary. The revamp never imports older SavedVariables.
+PerHourRevampSession.current.modules.Gold. Gold context version 2 retains the full
+active journal and inventory-loss evidence needed to restore FIFO; its included
+amounts must match the saved summary. The revamp never imports pre-revamp SavedVariables.
 
-Finalized records live in PerHourRevampHistory by character. History keeps 100
-summaries, details for 20 and at most 1,000 latest consultable events per session.
-These bounds do not remove current data necessary for FIFO or pending prices.
-Expired details never change the frozen totals.
+Finalized records live in PerHourRevampHistory version 2 by character. History
+keeps 100 sessions with complete Gold aggregates and reputation segments for the
+latest 20. Gold aggregates include the whole session, without a 1,000-event cutoff,
+and survive reputation detail expiry. Full current data necessary for FIFO and
+pending prices stays in the active checkpoint; individual Gold events are not archived.
 
 Session Details combines Gold with XP, honor and every tracked reputation faction.
 The card shows estimated net total followed by (inc - exp), plus the rate, with
 numeric composition in its tooltip.
 Income and Expenses split the former Gold tab. Their rows group retained journal
-entries by item variant and direction, or non-item source (Dropped/Reward coins,
+entries by item ID and direction, or non-item source (Dropped/Reward coins,
 repairs and transport). Last shows the latest occurrence; Count sums item units
 or counts non-item occurrences. Income is sorted by highest accumulated known
 value; Expenses by largest cost. Grouping sums recorded amounts and preserves
 pending/excluded flags, source quotes and quest identities. It does not alter
-the journal, FIFO, frozen summaries or prices, and requires no migration. Native
+the journal, FIFO or captured prices. Native
 item tooltips and single-quest tooltips remain available; multi-quest groups show
 their quest count. Rendering never calls market providers.
 
 Both grids pin Sum above the Total column and keep column headers fixed while
-only body rows scroll. Sum includes known retained values in that tab, so it may
-differ from the full session totals. An asterisk identifies unresolved/excluded
-prices or the latest-1,000-events limit; the tooltip explains why. Expired detail
-shows a dash rather than a fabricated zero. Item/source icons and quest markers
+only body rows scroll. Sum includes all known, included values in that tab.
+An asterisk identifies unresolved/frozen excluded prices; the tooltip explains why.
+Unavailable item totals show a dash rather than a fabricated zero. Item/source icons and quest markers
 remain; direction arrows are redundant with the Income/Expenses tabs and omitted.
+
+Each item row has an inclusion checkbox. Unchecking it ignores every occurrence
+of that item ID in this session and direction, across link variants, loot and
+rewards or consumption and quest delivery. Future accepted occurrences in an
+open session follow the choice. Income and Expenses choices are independent.
+Ignored rows stay visible, dimmed and marked Ignored, with their recorded value;
+check again to restore. Coins, repairs and transport are not item exclusions.
+Net Gold, composition, rates, History and comparison reflect included values.
+Restoring never queries current prices or changes FIFO allocations. Choices
+persist across pause/reload and remain editable after Finish; other sessions
+are independent. Late price replies still cannot change finalized amounts.
+
+The temporary migration from v1 archives is isolated in
+`src/stores/GoldAggregateMigration.lua`. Complete journals become aggregates;
+limited/expired or inconsistent journals keep their summary without item edits.
+See [stores.md](stores.md#temporary-v1-migration-and-removal) for removal instructions.
 
 ## Validation
 

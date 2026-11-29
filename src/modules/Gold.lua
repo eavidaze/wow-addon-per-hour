@@ -106,7 +106,9 @@ local function ResolveEntry(entry)
         if entry.pricingVersion then pricing:ApplyQuote(entry, quote) end
         entry.amount = entry.quantity * quote.unitPrice * entry.direction
     end
-    Module.State.Element = Module.State.Element + entry.amount
+    if not PerHour.GoldGroups:IsIgnored(Module.State.Ignored,entry) then
+        Module.State.Element = Module.State.Element + entry.amount
+    end
     return true
 end
 
@@ -388,6 +390,7 @@ end
 
 Module.CustomReset = function()
     Module.State.History, Module.State.PendingPrices = {}, {}
+    Module.State.Ignored = {}
     Module.State.ValuationLedger = PerHour.Pricing:CreateLedger(Module.State.History)
     Module.State.Inventory, Module.State.Casts, Module.State.LastCasts, Module.State.Expense = {}, {}, {}, nil
     Module.State.InventoryLosses = {}
@@ -395,6 +398,25 @@ Module.CustomReset = function()
     Module.State.QuestItems = {}
     Module.State.QuestDelivery, Module.State.QuestDeliveries, Module.State.QuestDeliveryCounts = nil, {}, {}
     if PerHour.SessionPanels then PerHour.SessionPanels:Invalidate() end
+end
+
+function Module:SetIncluded(itemID,direction,included)
+    local state=self.State
+    if state.Disabled or state.PendingRestore or type(included) ~= "boolean" or not Integer(itemID) or itemID < 1
+        or (direction ~= 1 and direction ~= -1) then return false end
+    local found=false
+    for _,entry in ipairs(state.History) do
+        if entry.itemID == itemID and entry.direction == direction then found=true; break end
+    end
+    if not found then return false end
+    state.Ignored[PerHour.GoldGroups:Key({itemID=itemID,direction=direction})]=not included or nil
+    state.Element=0
+    for _,entry in ipairs(state.History) do
+        if not entry.pending and not PerHour.GoldGroups:IsIgnored(state.Ignored,entry) then
+            state.Element=state.Element+entry.amount
+        end
+    end
+    return true
 end
 
 Module.CustomShowDetails = function() PerHour.SessionPanels:ShowCurrent() end
@@ -422,7 +444,7 @@ Module.CustomOnUpdate = function(self)
 end
 
 Module.CustomSaveSession = function()
-    local context = { version = 1, history = Module.State.History }
+    local context = { version = 2, history = Module.State.History, ignored = Module.State.Ignored }
     if next(Module.State.InventoryLosses) then
         context.inventoryLosses = {}
         for itemID, quantity in pairs(Module.State.InventoryLosses) do context.inventoryLosses[itemID] = quantity end
@@ -431,7 +453,8 @@ Module.CustomSaveSession = function()
 end
 
 Module.CustomRestoreSession = function(context)
-    if type(context) ~= "table" or context.version ~= 1 or type(context.history) ~= "table" then return false end
+    if type(context) ~= "table" or context.version ~= 2 or type(context.history) ~= "table"
+        or not PerHour.GoldGroups:ValidIgnored(context.ignored) then return false end
     if context.inventoryLosses ~= nil then
         if type(context.inventoryLosses) ~= "table" then return false end
         for itemID, quantity in pairs(context.inventoryLosses) do
@@ -463,7 +486,8 @@ Module.CustomRestoreSession = function(context)
                 or entry.amount ~= entry.quantity * entry.unitPrice * entry.direction then return false end
         elseif entry.pending or entry.pricingVersion ~= nil or entry.valuations ~= nil or entry.retiredQuantity ~= nil
             or entry.priceSource ~= nil or entry.priceMetric ~= nil then return false end
-        total, count = total + entry.amount, count + 1
+        if not PerHour.GoldGroups:IsIgnored(context.ignored,entry) then total=total+entry.amount end
+        count=count+1
     end
     if count ~= #context.history or total ~= Module.State.Element then return false end
     for index = 1, count do if context.history[index] == nil then return false end end
@@ -473,6 +497,7 @@ Module.CustomRestoreSession = function(context)
     -- losses still leave stock, without inventing an unconfirmed expense.
     for itemID, quantity in pairs(context.inventoryLosses or {}) do ledger:Retire(itemID, quantity) end
     Module.State.History, Module.State.PendingPrices = context.history, {}
+    Module.State.Ignored=context.ignored
     Module.State.ValuationLedger = ledger
     ResetRuntime()
     for _, entry in ipairs(context.history) do

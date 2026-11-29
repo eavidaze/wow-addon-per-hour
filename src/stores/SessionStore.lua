@@ -1,4 +1,4 @@
-local Store = { SessionLimit=100, DetailLimit=20, EventLimit=1000 }
+local Store = { SessionLimit=100, DetailLimit=20 }
 PerHour.Stores.Sessions = Store
 function PerHour.Copy(value)
     if type(value) ~= "table" then return value end
@@ -7,11 +7,14 @@ function PerHour.Copy(value)
     return result
 end
 function Store:Init()
-    if type(PerHourRevampSession) ~= "table" or PerHourRevampSession.version ~= 1 then
-        PerHourRevampSession = { version=1 }
+    -- BEGIN TEMPORARY v1 migration; remove together with GoldAggregateMigration.lua.
+    PerHourRevampSession,PerHourRevampHistory=PerHour.GoldAggregateMigration:Upgrade(PerHourRevampSession,PerHourRevampHistory)
+    -- END TEMPORARY v1 migration.
+    if type(PerHourRevampSession) ~= "table" or PerHourRevampSession.version ~= 2 then
+        PerHourRevampSession = { version=2 }
     end
-    if type(PerHourRevampHistory) ~= "table" or PerHourRevampHistory.version ~= 1 then
-        PerHourRevampHistory = { version=1, characters={} }
+    if type(PerHourRevampHistory) ~= "table" or PerHourRevampHistory.version ~= 2 then
+        PerHourRevampHistory = { version=2, characters={} }
     end
     if type(PerHourRevampHistory.characters) ~= "table" then PerHourRevampHistory.characters = {} end
     self.Data, self.Account = PerHourRevampSession, PerHourRevampHistory
@@ -64,10 +67,11 @@ function Store:IsRecord(record)
             or faction.id ~= id or not Utils:IsFiniteNumber(faction.total)
             or not Utils:IsFiniteNumber(faction.duration) or faction.duration < 0 then return false end
     end
-    if record.events ~= nil and type(record.events) ~= "table" then return false end
-    for _,entry in ipairs(record.events or {}) do
-        if type(entry) ~= "table" or type(entry.source) ~= "string" or not Utils:IsFiniteNumber(entry.amount)
-            or (entry.direction ~= 1 and entry.direction ~= -1) then return false end
+    if record.goldGroups ~= nil then
+        if not PerHour.GoldGroups:Validate(record.goldGroups) then return false end
+        local summary,total=PerHour.GoldGroups:Summary(record.goldGroups)
+        if summary.coins ~= record.gold.coins or summary.items ~= record.gold.items
+            or summary.expenses ~= record.gold.expenses or total ~= record.metrics.Gold.total then return false end
     end
     if record.segments ~= nil and type(record.segments) ~= "table" then return false end
     for _,segment in ipairs(record.segments or {}) do
@@ -112,12 +116,20 @@ function Store:Archive(record)
     for index=self.DetailLimit+1,#sessions do
         local saved = sessions[index]
         if self:IsRecord(saved) then
-            saved.events, saved.segments = nil, nil
+            saved.segments = nil
             saved.detailsExpired = true
         end
     end
     self:SaveCurrent(nil)
     return sessions[1]
+end
+function Store:SetGoldIncluded(record,itemID,direction,included)
+    if type(included) ~= "boolean" or not self:IsRecord(record) or not record.goldGroups then return false end
+    if not PerHour.GoldGroups:SetIncluded(record.goldGroups,itemID,direction,included) then return false end
+    local summary,total=PerHour.GoldGroups:Summary(record.goldGroups)
+    record.gold,record.metrics.Gold.total=summary,total
+    self.Validated[record]=nil
+    return true
 end
 local function ValidName(name)
     if type(name) ~= "string" then return end

@@ -70,14 +70,15 @@ return function(t,fresh)
     equal(excluded.amount,999,"frozen input remains untouched")
     local variant=t.copy(events[1]); variant.itemLink=link:gsub("item:901:","item:901:9:")
     local variants=groups:Build({events[1],variant},"Income")
-    equal(#variants,2,"different item-link variants retain distinct native tooltips")
+    equal(#variants,1,"item types combine link variants for session-wide exclusions")
+    equal(variants[1].quantity,4,"combining variants preserves all units")
     local tied=groups:Build({{source="loot_money",direction=1,amount=100,timestamp=1},
         {source="quest_money",direction=1,amount=100,timestamp=2}},"Income")
     equal(tied[1].source,"quest_money","ties prefer the most recent occurrence")
 
     PerHour.Session:Start()
     local record=PerHour.Session:GetSnapshot(true)
-    record.events=events; record.metrics.Gold.total=12345
+    record.goldGroups=groups:Build(events); record.metrics.Gold.total=12345
     local data=view:BuildMetricRows(record,false,"Income")
     equal(record.metrics.Gold.total,12345,"building grouped rows never recalculates the session summary")
     local frame=CreateFrame("Frame",nil,UIParent); frame:SetSize(690,26)

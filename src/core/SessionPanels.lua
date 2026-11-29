@@ -137,9 +137,8 @@ function Panels:RefreshDetails()
         self.Details:Hide(); return
     end
     if not self.CurrentDetails and not self:Exists(record,false) then self.Details:Hide(); return end
-    local notice = record.detailsExpired and "Details not available; preserved summaries remain complete."
-        or record.eventsLimited and "Grouped from the latest 1,000 events; totals include all accepted events."
-        or "Item prices: TSM > Auctionator > Vendor; vendor minimum."
+    local notice = not record.goldGroups and "Item totals unavailable; preserved summaries remain complete."
+        or "Check items to include them in Gold. Item prices: TSM > Auctionator > Vendor; vendor minimum."
     if record.metrics.Gold.incomplete then notice="Incomplete · frozen at Finish. Unresolved values were not included.\n"..notice end
     if self.CurrentDetails then
         notice=(PerHour.Session.CheckingPlayed and "Verifying saved session. " or record.needsReview and "Review preserved totals before Resume. "
@@ -155,6 +154,17 @@ end
 function Panels:ShowCurrent()
     local record = PerHour.Session:GetSnapshot(true)
     if record then self:ShowDetails(record,true) end
+end
+function Panels:SetGoldIncluded(recordID,itemID,direction,included)
+    if self.DetailID ~= recordID then return false end
+    local changed
+    if self.CurrentDetails then
+        changed=PerHour.Session:SetGoldIncluded(recordID,itemID,direction,included)
+    elseif self.Record and self:Exists(self.Record,false) then
+        changed=Store:SetGoldIncluded(self.Record,itemID,direction,included)
+    end
+    if changed then self:Invalidate() end
+    return changed or false
 end
 function Panels:SessionFinished(record)
     if self.FinishTarget == record.id and self.FinishDialog then self.FinishDialog:Hide() end

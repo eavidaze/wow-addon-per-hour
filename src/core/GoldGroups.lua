@@ -1,13 +1,27 @@
--- Read-only presentation of the retained journal; never recalculate the session result.
+-- Complete session aggregates. Recorded amounts are never repriced or erased.
 local Groups={}
 PerHour.GoldGroups=Groups
 
-local function Key(entry)
+function Groups:Key(entry)
     if entry.itemID then
-        local variant=entry.itemLink and entry.itemLink:match("item:[^|]+") or tostring(entry.itemID)
-        return "item:"..variant..":"..entry.direction
+        return "item:"..entry.itemID..":"..entry.direction
     end
     return "source:"..entry.source..":"..entry.direction
+end
+
+function Groups:IsIgnored(ignored,entry)
+    return ignored and ignored[self:Key(entry)] == true
+end
+
+function Groups:ValidIgnored(ignored)
+    if type(ignored) ~= "table" then return false end
+    for key,value in pairs(ignored) do
+        local id,direction
+        if type(key) == "string" then id,direction=key:match("^item:(%d+):(-?1)$") end
+        if not id or tonumber(id) < 1 or value ~= true
+            or key ~= self:Key({itemID=tonumber(id),direction=tonumber(direction)}) then return false end
+    end
+    return true
 end
 
 local function Quote(group,part)
@@ -20,17 +34,18 @@ local function Quote(group,part)
     quote.quantity=quote.quantity+(part.quantity or 0)
 end
 
-function Groups:Build(events,flow)
+function Groups:Build(events,flow,ignored)
     local groups,byKey={},{}
     local outgoing=flow == "Expenses"
     for _,entry in ipairs(events or {}) do
-        if (entry.direction < 0) == outgoing then
-            local key=Key(entry)
+        if not flow or (entry.direction < 0) == outgoing then
+            local key=self:Key(entry)
             local group=byKey[key]
             if not group then
                 group={id="gold:"..key,grouped=true,source=entry.source,direction=entry.direction,
                     itemID=entry.itemID,itemLink=entry.itemLink,quantity=0,eventCount=0,amount=0,
-                    resolvedCount=0,pendingCount=0,excludedCount=0,sources={},questIDs={},valuations={},quotes={}}
+                    resolvedCount=0,pendingCount=0,excludedCount=0,sources={},questIDs={},valuations={},quotes={},
+                    ignored=self:IsIgnored(ignored,entry) or false}
                 byKey[key]=group; groups[#groups+1]=group
             end
             group.quantity=group.quantity+(entry.itemID and (entry.quantity or 1) or 1)
@@ -82,10 +97,103 @@ function Groups:Build(events,flow)
         group.quotes=nil
     end
     table.sort(groups,function(a,b)
-        local av,bv=outgoing and math.abs(a.amount) or a.amount,outgoing and math.abs(b.amount) or b.amount
+        local av,bv=math.abs(a.amount),math.abs(b.amount)
         if av ~= bv then return av > bv end
         if (a.timestamp or 0) ~= (b.timestamp or 0) then return (a.timestamp or 0) > (b.timestamp or 0) end
         return a.id < b.id
     end)
     return groups
+end
+
+function Groups:Select(groups,flow)
+    local selected={}
+    for _,group in ipairs(groups or {}) do
+        if (group.direction < 0) == (flow == "Expenses") then selected[#selected+1]=group end
+    end
+    return selected
+end
+
+function Groups:Summary(groups)
+    local summary,pending={coins=0,items=0,expenses=0},0
+    for _,group in ipairs(groups or {}) do
+        if not group.ignored then
+            local key=group.direction < 0 and "expenses" or group.itemID and "items" or "coins"
+            summary[key]=summary[key]+math.abs(group.amount)
+            pending=pending+group.pendingCount
+        end
+    end
+    return summary,summary.coins+summary.items-summary.expenses,pending
+end
+
+function Groups:Freeze(groups)
+    for _,group in ipairs(groups or {}) do
+        group.excludedCount=group.excludedCount+group.pendingCount
+        group.pendingCount,group.pending=0,false
+        group.excluded=group.excludedCount > 0
+    end
+end
+
+function Groups:SetIncluded(groups,itemID,direction,included)
+    if not Utils:IsFiniteNumber(itemID) or itemID < 1 or itemID ~= math.floor(itemID)
+        or (direction ~= 1 and direction ~= -1) or type(included) ~= "boolean" then return false end
+    for _,group in ipairs(groups or {}) do
+        if group.itemID == itemID and group.direction == direction then
+            group.ignored=not included
+            return true
+        end
+    end
+    return false
+end
+
+local function Integer(value)
+    return Utils:IsFiniteNumber(value) and value >= 0 and value == math.floor(value)
+end
+
+function Groups:Validate(groups)
+    if type(groups) ~= "table" then return false end
+    local count,keys=0,{}
+    for index,group in pairs(groups) do
+        if not Integer(index) or index < 1 or index > #groups or type(group) ~= "table"
+            or (group.direction ~= 1 and group.direction ~= -1) or type(group.source) ~= "string"
+            or not Utils:IsFiniteNumber(group.amount) or group.amount ~= math.floor(group.amount)
+            or group.amount*group.direction < 0 or not Integer(group.quantity) or group.quantity < 1
+            or not Integer(group.eventCount) or group.eventCount < 1 or not Integer(group.resolvedCount)
+            or not Integer(group.pendingCount) or not Integer(group.excludedCount)
+            or group.eventCount ~= group.resolvedCount+group.pendingCount+group.excludedCount
+            or type(group.ignored) ~= "boolean" or type(group.pending) ~= "boolean" or type(group.excluded) ~= "boolean"
+            or group.pending ~= (group.pendingCount > 0) or group.excluded ~= (group.excludedCount > 0)
+            or group.grouped ~= true or type(group.sources) ~= "table" or type(group.questIDs) ~= "table"
+            or not Integer(group.questCount) or type(group.valuations) ~= "table" then return false end
+        if group.itemID ~= nil and (not Integer(group.itemID) or group.itemID < 1 or type(group.itemLink) ~= "string") then return false end
+        if group.ignored and not group.itemID then return false end
+        if group.timestamp ~= nil and not Integer(group.timestamp) then return false end
+        if group.elapsed ~= nil and (not Utils:IsFiniteNumber(group.elapsed) or group.elapsed < 0) then return false end
+        if group.unitPrice ~= nil and not Integer(group.unitPrice) then return false end
+        if group.priceSource ~= nil and type(group.priceSource) ~= "string" then return false end
+        if group.priceMetric ~= nil and type(group.priceMetric) ~= "string" then return false end
+        local quests,quest=0,nil
+        for id,value in pairs(group.questIDs) do
+            if not Integer(id) or id < 1 or value ~= true then return false end
+            quests,quest=quests+1,id
+        end
+        if group.questCount ~= quests or group.questID ~= (quests == 1 and quest or nil) then return false end
+        for source,value in pairs(group.sources) do
+            if type(source) ~= "string" or value ~= true then return false end
+        end
+        local key=self:Key(group)
+        if keys[key] or group.id ~= "gold:"..key then return false end
+        keys[key],count=true,count+1
+        local parts=0
+        for partIndex,part in pairs(group.valuations) do
+            if not Integer(partIndex) or partIndex < 1 or partIndex > #group.valuations
+                or type(part) ~= "table" or not Integer(part.quantity) or part.quantity < 1
+                or (part.unitPrice ~= nil and not Integer(part.unitPrice))
+                or (part.priceSource ~= nil and type(part.priceSource) ~= "string")
+                or (part.priceMetric ~= nil and type(part.priceMetric) ~= "string")
+                or (part.acquired ~= nil and type(part.acquired) ~= "boolean") then return false end
+            parts=parts+1
+        end
+        if parts ~= #group.valuations then return false end
+    end
+    return count == #groups
 end
