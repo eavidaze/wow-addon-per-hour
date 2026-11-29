@@ -1,6 +1,6 @@
 # CurseForge listing
 
-Local draft for the revamp; publication is a separate release step.
+Copy-ready listing text; the release workflow does not update the website fields.
 
 ## Project name
 
@@ -8,7 +8,7 @@ Per Hour - XP, Honor, Reputation & Gold Tracker
 
 ## Summary
 
-Track XP, honor, reputation and estimated net gold per hour or minute in WoW Forever. Pause one shared session, review its events and compare saved results.
+Track XP, honor, reputation and estimated net gold per hour or minute in WoW Forever. Review Gold income and expenses, exclude item types and compare sessions.
 
 ## Description
 
@@ -19,11 +19,12 @@ estimated net gold** in one dashboard.
 
 #### Your progress at a glance
 
-- **One session:** Start, Pause and Resume all metrics together. Finish freezes the result in History.
+- **One session:** Start, Pause and Resume all metrics together. Finish saves the result in History with recorded prices frozen.
 - **Your layout:** Full, Extended or Focused; reorder metrics, choose /h or /m, and move or hide the dashboard.
 - **Milestones:** independently show estimates for your next level and reputation standing, plus an XP gauge with ten scales.
 - **Reputation by faction:** change the watched faction during a session. Each faction keeps its totals, tracked time and rates.
 - **Session:** review all metrics, grouped Gold Income and Expenses with separate sums, and item/quest tooltips with recorded price sources.
+- **Choose what counts:** exclude an item type from one session's Gold income or expenses, then restore it using the original prices. Works in current and saved sessions; totals and rates update together.
 - **History and Compare:** name your sessions, consult other characters and compare hourly XP, Gold, honor and tracked factions across two saved results.
 - **Clear capture status:** unavailable, partial, pending and frozen incomplete values remain visible.
 
@@ -34,6 +35,9 @@ estimated net gold** in one dashboard.
 3. Use **Sessions > Current Session**, or click a readout, to review the current session.
 4. Choose **Finish Session** in Sessions or the current Session window, keep or edit the suggested title, and confirm to save the result. Open **History** to
    rename, delete or compare saved sessions.
+5. In **Income** or **Expenses**, uncheck an item to exclude every occurrence of
+   its type in that session and direction. Ignored rows stay visible; check again
+   to restore them. New occurrences in an open session follow the same choice.
 
 Use `/perhour xp`, `/perhour gold`, `/perhour honor` or `/perhour rep` to show the
 same dashboard. `/perhour help` describes the commands. Broker displays share the
@@ -51,10 +55,12 @@ minimum. Gray items use vendor value. Quotes remain fixed; expenses reuse
 session-local acquisition values when available. Transfers, mail, purchases and
 vendor-sale receipts are excluded. Gold is estimated farming value.
 
-Finish excludes unresolved Gold values and freezes the archived result. History
-retains **100 summaries per character**, details for the latest **20**, and up to
-**1,000 consultable Gold events** per session. These display limits do not truncate
-active accounting. Announce in the current Session window shares a selected metric to the chat
+Finish excludes unresolved Gold values and freezes recorded prices. History
+retains **100 sessions per character with complete Gold item totals**, without a
+1,000-event cutoff. Reputation segment details remain available for the latest
+**20**. Existing sessions migrate automatically; older sessions with incomplete
+item histories keep their original summary without item editing.
+Announce in the current Session window shares a selected metric to the chat
 channel you choose.
 
 The revamp starts with fresh preferences and history; earlier tracker data is not

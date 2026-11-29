@@ -151,28 +151,32 @@ local function Reputation(rows,record,current)
     end
 end
 
-local function Gold(rows,record,flow)
-    local groups=PerHour.GoldGroups:Build(record.events,flow)
-    local sum,known,missing=0,0,false
+local function Gold(rows,record,flow,current)
+    local groups=PerHour.GoldGroups:Select(record.goldGroups,flow)
+    local sum,known,missing,ignored=0,0,false,0
     for _,group in ipairs(groups) do
-        sum=sum+math.abs(group.amount); known=known+group.resolvedCount
-        missing=missing or group.pending or group.excluded
+        if group.ignored then ignored=ignored+1
+        else
+            sum=sum+math.abs(group.amount); known=known+group.resolvedCount
+            missing=missing or group.pending or group.excluded
+        end
     end
-    local value=(record.detailsExpired or (#groups > 0 and known == 0)) and "—" or Format:Money(sum)
-    if missing or record.eventsLimited then value=value.." *" end
-    local lines={"Sum of recorded values shown in this table."}
+    local value=(not record.goldGroups or (#groups > ignored and known == 0)) and "—" or Format:Money(sum)
+    if missing then value=value.." *" end
+    local lines={"Sum of included recorded values for the whole session."}
     if missing then lines[#lines+1]="Pending or frozen excluded values are not included." end
-    if record.eventsLimited then lines[#lines+1]="Only the latest 1,000 events contribute; the session summary includes all events." end
-    if record.detailsExpired then lines[#lines+1]="Detailed events expired; the preserved session summary is unchanged." end
+    if ignored > 0 then lines[#lines+1]=ignored.." item types ignored; check their boxes to restore them." end
+    if not record.goldGroups then lines[#lines+1]="Item totals are unavailable; the preserved session summary is unchanged." end
     rows[#rows+1]={kind="goldSum",id="sum:"..flow,value="Sum: "..value,pinned=true,divider=false,
         color=flow == "Expenses" and Theme.red.text or Theme.text,tooltip={title=flow,lines=lines}}
     rows[#rows+1]={kind="header",columns="event",id="events:header"}
     if #groups > 0 then
         for _,group in ipairs(groups) do
-            rows[#rows+1]={id=group.id,event=group}
+            rows[#rows+1]={id=group.id,event=group,recordID=record.id,
+                canEdit=not current or not PerHour.Session.CheckingPlayed and not PerHour.Modules.Gold.State.Disabled}
         end
     else
-        Fields(rows,"events",{{key="Events",value=record.detailsExpired and "Details expired; summary preserved"
+        Fields(rows,"events",{{key="Events",value=not record.goldGroups and "Item totals unavailable; summary preserved"
             or flow == "Expenses" and "No expenses recorded" or "No income recorded",wide=true}})
     end
 end
@@ -180,7 +184,7 @@ end
 function View:BuildMetricRows(record,current,name)
     local rows={}
     if name == "Reputation" then Reputation(rows,record,current)
-    elseif name == "Income" or name == "Expenses" then Gold(rows,record,name) end
+    elseif name == "Income" or name == "Expenses" then Gold(rows,record,name,current) end
     return rows
 end
 
@@ -201,8 +205,8 @@ end)
 
 Rows:RegisterType("goldSum",24,function(body)
     body.Value=Text(body)
-    body.Value:SetPoint("RIGHT",body,"RIGHT",-8,0)
-    body.Value:SetSize(674,16); body.Value:SetJustifyH("RIGHT"); body.Value:SetJustifyV("MIDDLE")
+    body.Value:SetPoint("RIGHT",body,"RIGHT",-36,0)
+    body.Value:SetSize(646,16); body.Value:SetJustifyH("RIGHT"); body.Value:SetJustifyV("MIDDLE")
     body.Value:SetWordWrap(false)
     SetupDataTooltip(body)
 end,function(body,data)

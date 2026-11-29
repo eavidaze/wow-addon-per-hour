@@ -4,13 +4,14 @@ return function(t,fresh)
     local panels,view,renderers=PerHour.SessionPanels,PerHour.DetailsView,PerHour.SessionRows
     PerHour.Session:Start(); t.tick(1); t.finish()
     local record=PerHour.Stores.Sessions:GetHistory()[1]
-    record.events={}; local income=0
+    local events={}; local income=0
     for index=1,30 do
         local amount=index*100; income=income+amount
-        record.events[#record.events+1]={source="loot_item",direction=1,itemID=500+index,itemLink=t.gold.link(500+index),
+        events[#events+1]={source="loot_item",direction=1,itemID=500+index,itemLink=t.gold.link(500+index),
             quantity=1,amount=amount,unitPrice=amount,priceSource="vendor",timestamp=GetServerTime()+index}
     end
-    record.events[#record.events+1]={source="repair",direction=-1,amount=-450,timestamp=GetServerTime()+31}
+    events[#events+1]={source="repair",direction=-1,amount=-450,timestamp=GetServerTime()+31}
+    record.goldGroups=PerHour.GoldGroups:Build(events)
     record.gold={coins=0,items=income,expenses=450}; record.metrics.Gold.total=income-450
     panels:ShowDetails(record,false)
     local details=panels.Details
@@ -35,15 +36,15 @@ return function(t,fresh)
     equal(details.TableHeaderRows[1].value,"Sum: 0g 4s 50c","Expenses sums costs independently of net Gold")
     near(details.ScrollBox:GetDerivedScrollOffset(),0,"changing grids resets only their content viewport")
     details.Tabs.Buttons.Income:Click()
-    record.events[#record.events+1]={source="loot_item",direction=1,itemID=600,itemLink=t.gold.link(600),
+    events[#events+1]={source="loot_item",direction=1,itemID=600,itemLink=t.gold.link(600),
         quantity=2,amount=0,pending=true,timestamp=GetServerTime()+40}
-    record.eventsLimited=true; panels:RefreshDetails()
-    equal(details.TableHeaderRows[1].value,"Sum: 4g 65s 0c *","the sum flags unresolved and retained-only subtotals")
+    record.goldGroups=PerHour.GoldGroups:Build(events); panels:RefreshDetails()
+    equal(details.TableHeaderRows[1].value,"Sum: 4g 65s 0c *","the sum flags unresolved recorded values")
     equal(record.metrics.Gold.total,income-450,"table sums never replace the preserved session metric")
     details.TableHeaderFrames[1].Body:GetScript("OnEnter")(details.TableHeaderFrames[1].Body)
-    equal(table.concat(GameTooltip.singleLines,"\n"):find("1,000",1,true) ~= nil,true,"the fixed sum explains retained-event limits")
+    equal(table.concat(GameTooltip.singleLines,"\n"):find("whole session",1,true) ~= nil,true,"the fixed sum covers the whole session")
     details.TableHeaderFrames[1].Body:GetScript("OnLeave")(details.TableHeaderFrames[1].Body)
-    record.events=nil; record.detailsExpired=true; record.eventsLimited=false
+    record.goldGroups=nil; record.detailsExpired=true
     panels:RefreshDetails()
     equal(details.TableHeaderRows[1].value,"Sum: —","expired details do not invent a zero sum")
     equal(details.TableHeaderHeight,48,"empty/expired tables keep their headers")

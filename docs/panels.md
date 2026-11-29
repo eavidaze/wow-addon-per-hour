@@ -271,13 +271,13 @@ title only on confirmation; Cancel, X and Escape discard the draft. Both title
 dialogs accept Enter, trim outer whitespace and require 1–80 characters, with an
 inline error for invalid input. Delete explicitly warns that removal is permanent.
 Income and Expenses contain their Last / Description / Count / Total table, with an
-empty/expired-details notice when needed. Sum sits above the Total header, aligned
-with its values. It sums known retained rows for that tab, never the global net
-metric. An asterisk flags pending/excluded prices or the latest-1,000-events limit;
-the Sum tooltip explains these limits. Expired details show a dash instead of zero.
+unavailable-item-totals notice when needed. Sum sits above the Total header, aligned
+with its values. It sums known included values for the whole session in that tab,
+never the global net metric. An asterisk flags pending/frozen excluded prices;
+the Sum tooltip explains the omissions. Unavailable item totals show a dash instead of zero.
 All table headers remain fixed, including History and Compare. Only body rows enter
-the ScrollBox; Income/Expenses also pin Sum above their headers. GoldGroups.lua groups retained events only for display:
-item variants use the complete item-link payload, merging loot/rewards on Income
+the ScrollBox; Income/Expenses also pin Sum above their headers. GoldGroups.lua builds complete session aggregates:
+item IDs combine link variants, merging loot/rewards on Income
 and consumption/delivery on Expenses. Incoming and outgoing quantities never net
 against each other. Count is item units, or the number of non-item occurrences.
 Dropped coins and Reward coins are separate groups; repeated repairs/flights
@@ -285,6 +285,15 @@ group by source. Last is the latest occurrence, independent of price resolution.
 Income sorts by accumulated known value descending; Expenses by largest cost.
 Ties use Last descending and stable group identity. Group IDs survive updates so
 the viewport can retain a consulted group as rankings change.
+Item rows have an inclusion checkbox to the right of Total. Unchecking ignores
+all occurrences of that item in this session and direction, including future
+occurrences in open sessions. Ignored rows remain visible, dimmed and marked
+Ignored, retaining their recorded quantities and amounts. Check again to restore
+using the original prices. Income and Expenses choices are independent. Effective
+net Gold, composition, dashboard rates, History and open comparison update together.
+Choices persist across pause/reload and can be changed in finalized sessions.
+Coins/repair/transport rows have no item checkbox. Edits are disabled during
+continuity verification or when the current Gold capture context is damaged.
 Card fields span the width and wrap; the heading reserves space for Rename so
 long names cannot overlap the action. Fields start at 24 px, table rows at 28 px
 and the heading uses 32 px. Native font metrics determine taller
@@ -332,11 +341,11 @@ Compare derives its hourly rates from the same preserved summaries as Details.
 Value tooltips show the inverse minute rate and full total; absent faction
 readings display `0 rep/h` in the table and zero in their tooltip readings.
 
-History retains 100 summaries per character, details of the latest 20 and up to
-1,000 retained Gold events per session, grouped for consultation. Limited lists
-explicitly say they group only the latest 1,000 events; summaries still cover all.
-Expired/truncated details have their
-own notice and do not change capture quality or totals.
+History retains 100 sessions per character with complete Gold aggregates, without
+a 1,000-event cutoff. Reputation segment details expire after the latest 20;
+Gold aggregates and inclusion choices remain available. Older migrated sessions
+whose complete item totals could not be reconstructed keep their original summary
+and show item totals as unavailable, without item editing.
 
 ## Test in WoW Forever
 

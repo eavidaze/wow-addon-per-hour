@@ -18,7 +18,7 @@ imported. The revamp starts with its own defaults and empty history.
 - Left-click the minimap clock to show/hide Per Hour; right-click opens Settings.
 - Start / Pause / Resume controls every metric together. Hidden panels keep capturing.
 - Finish Session in Sessions or the current Session window lets you edit the title, confirms saving to History and waits for another Start.
-- Sessions > Current Session opens metrics, reputation by faction and grouped Gold Income/Expenses.
+- Sessions > Current Session opens metrics, reputation by faction and grouped Gold Income/Expenses. Uncheck an item to exclude its type from that session's Gold calculation; check it again to restore it, including in saved sessions.
 - History opens saved sessions, supports Rename and confirmed Delete, and compares two
   selected sessions with all metrics. Its character selector can show other characters.
 - Settings controls Focused / Extended / Full, metric order, /h or /m, duration,
@@ -28,8 +28,10 @@ imported. The revamp starts with its own defaults and empty history.
 - /perhour opens Settings; /perhour xp|gold|honor|rep shows the shared panel.
 - Session > Announce shares a live metric only after selecting a chat channel.
 
-History keeps 100 summaries per character and details of the latest 20 sessions,
-up to 1,000 consultable events each. Finish freezes unresolved Gold as incomplete.
+History keeps 100 sessions per character with complete Gold item totals; reputation
+segment details remain available for the latest 20. Finish freezes unresolved Gold as incomplete.
+Existing sessions migrate automatically; incomplete older item histories keep their
+summary without item editing.
 See [usage and in-game test checklist](docs/panels.md),
 [Gold accounting](docs/gold-tracking.md) and [session continuity](docs/session-continuity.md).
 

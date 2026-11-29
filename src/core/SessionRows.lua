@@ -57,6 +57,7 @@ local function EventTooltip(body,owner,quest)
         if entry.itemID then GameTooltip:AddDoubleLine("Events",tostring(entry.eventCount)) end
         GameTooltip:AddDoubleLine("Last",Format:Date(entry.timestamp))
         GameTooltip:AddDoubleLine("Recorded value",EventValue(entry))
+        if entry.ignored then GameTooltip:AddLine("Ignored in this session's Gold calculation.",1,0.8,0,true) end
         if entry.unitPrice then GameTooltip:AddDoubleLine("Unit value",Format:Money(entry.unitPrice)) end
         if entry.priceSource then GameTooltip:AddDoubleLine("Price source",PerHour.Pricing:SourceLabel(entry.priceSource,entry.priceMetric)) end
         if entry.pendingCount > 0 then GameTooltip:AddLine(entry.pendingCount.." events pending; unresolved values not included.",1,0.8,0,true) end
@@ -166,7 +167,7 @@ local function UpdateHistory(body,data,owner)
     if GameTooltip:IsOwned(body.Delete) then body.Delete:GetScript("OnEnter")(body.Delete) end
 end
 
-local function SetupEvent(body)
+local function SetupEvent(body,owner)
     body.Time=Text(body,"GameFontHighlightSmall"); body.Time:SetPoint("LEFT",body,"LEFT",8,0); body.Time:SetWidth(64)
     body.IconSlot=CreateFrame("Frame",nil,body)
     body.IconSlot:SetSize(20,20); body.IconSlot:SetPoint("LEFT",body,"LEFT",80,0)
@@ -178,7 +179,24 @@ local function SetupEvent(body)
     body.Quest.Icon:SetSize(16,16); body.Quest.Icon:SetPoint("CENTER"); body.Quest.Icon:SetAtlas("QuestNormal")
     body.Name=Text(body); body.Name:SetPoint("LEFT",body,"LEFT",130,0)
     body.Count=Text(body); body.Count:SetJustifyH("RIGHT")
-    body.Value=Text(body); body.Value:SetJustifyH("RIGHT"); body.Value:SetPoint("RIGHT",body,"RIGHT",-8,0)
+    body.Value=Text(body); body.Value:SetJustifyH("RIGHT"); body.Value:SetPoint("RIGHT",body,"RIGHT",-36,0)
+    body.Include=CreateFrame("CheckButton",nil,body,"UICheckButtonTemplate")
+    body.Include:SetSize(24,24); body.Include:SetPoint("RIGHT",body,"RIGHT",-4,0)
+    body.Include:SetIgnoreParentAlpha(true)
+    body.Include:SetScript("OnClick",function(self)
+        local data=body.Data
+        if not data.canEdit or not owner:SetGoldIncluded(data.recordID,data.event.itemID,data.event.direction,self:GetChecked()) then
+            self:SetChecked(not data.event.ignored)
+        end
+    end)
+    body.Include:SetScript("OnEnter",function(self)
+        local entry=body.Data.event
+        GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+        GameTooltip:SetText(entry.ignored and "Include in Gold" or "Exclude from Gold")
+        GameTooltip:AddLine("Applies to every occurrence of this item in this session and this tab, including future occurrences. Recorded values are preserved.",1,1,1,true)
+        GameTooltip:Show()
+    end)
+    body.Include:SetScript("OnLeave",HideTooltip); body.Include:SetScript("OnHide",HideTooltip)
     for _,region in ipairs({body.Icon,body.Quest}) do
         region:SetScript("OnEnter",function(self) EventTooltip(body,self,self == body.Quest) end)
         region:SetScript("OnLeave",HideTooltip); region:SetScript("OnHide",HideTooltip)
@@ -187,6 +205,10 @@ local function SetupEvent(body)
 end
 local function UpdateEvent(body,data)
     local entry=data.event
+    body:SetAlpha(entry.ignored and 0.5 or 1)
+    body.Include:SetShown(entry.itemID ~= nil)
+    body.Include:SetChecked(not entry.ignored)
+    body.Include:SetEnabled(data.canEdit == true)
     local source=SOURCES[entry.source] or {label=entry.source}
     body.Time:SetText(entry.timestamp and date("%H:%M:%S",entry.timestamp) or "—")
     body.Quest:SetShown(entry.questID ~= nil or (entry.questCount or 0) > 0)
@@ -206,17 +228,18 @@ local function UpdateEvent(body,data)
         body.Icon:SetItemButtonQuality()
         body.Icon:SetItemButtonTexture(source.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
     end
-    body.Name:SetText(name)
+    body.Name:SetText(name..(entry.ignored and " · Ignored" or ""))
     body.Count:SetText(Utils:DisplayRoundedNumber(entry.quantity or 1,0))
     body.Value:SetText(EventValue(entry))
     body.Value:SetTextColor(unpack(entry.direction < 0 and (not entry.pending or (entry.resolvedCount or 0) > 0) and Theme.red.text or Theme.text))
     local valueWidth=math.max(168,math.ceil(body.Value:GetStringWidth()))
     local countWidth=math.max(52,math.ceil(body.Count:GetStringWidth()))
-    body.Count:ClearAllPoints(); body.Count:SetPoint("RIGHT",body,"RIGHT",-valueWidth-20,0); body.Count:SetWidth(countWidth)
+    body.Count:ClearAllPoints(); body.Count:SetPoint("RIGHT",body,"RIGHT",-valueWidth-48,0); body.Count:SetWidth(countWidth)
     body.Name:ClearAllPoints(); body.Name:SetPoint("LEFT",body,"LEFT",130,0)
-    body.Name:SetPoint("RIGHT",body,"RIGHT",-valueWidth-20-countWidth-12,0)
+    body.Name:SetPoint("RIGHT",body,"RIGHT",-valueWidth-48-countWidth-12,0)
     if GameTooltip:IsOwned(body.Icon) then EventTooltip(body,body.Icon,false)
     elseif GameTooltip:IsOwned(body.Quest) then EventTooltip(body,body.Quest,true) end
+    if GameTooltip:IsOwned(body.Include) then body.Include:GetScript("OnEnter")(body.Include) end
 end
 
 local function SetupHeader(body)
@@ -230,9 +253,9 @@ local function UpdateHeader(body,data)
     body.Middle:SetText(history and "Duration" or "Description")
     body.Middle:SetPoint(history and "RIGHT" or "LEFT",body,"LEFT",history and HISTORY.duration or 80,0)
     body.Value:SetText(history and "Gold est." or "Total")
-    body.Value:SetPoint("RIGHT",body,history and "LEFT" or "RIGHT",history and HISTORY.gold or -8,0)
+    body.Value:SetPoint("RIGHT",body,history and "LEFT" or "RIGHT",history and HISTORY.gold or -36,0)
     body.Actions:SetText(history and "Actions" or "Count")
-    body.Actions:SetPoint(history and "LEFT" or "RIGHT",body,history and "LEFT" or "RIGHT",history and HISTORY.rename or -188,0)
+    body.Actions:SetPoint(history and "LEFT" or "RIGHT",body,history and "LEFT" or "RIGHT",history and HISTORY.rename or -216,0)
 end
 local TYPES={summary={SetupSummary,UpdateSummary},history={SetupHistory,UpdateHistory},event={SetupEvent,UpdateEvent},header={SetupHeader,UpdateHeader}}
 function Rows:GetKind(data) return data.kind or (data.event and "event") or "summary" end
@@ -252,7 +275,7 @@ function Rows:Initialize(row,data,owner)
     body:SetPoint("BOTTOMRIGHT",row,"BOTTOMRIGHT",0,data.divider == false and 0 or Theme.rowDivider.height)
     local previous=rawget(body,"Data")
     if kind == "event" and previous and previous.id ~= data.id
-        and (GameTooltip:IsOwned(body.Icon) or GameTooltip:IsOwned(body.Quest)) then HideTooltip() end
+        and (GameTooltip:IsOwned(body.Icon) or GameTooltip:IsOwned(body.Quest) or GameTooltip:IsOwned(body.Include)) then HideTooltip() end
     body.Data=data; TYPES[kind][2](body,data,owner)
     for name,other in pairs(row.Bodies) do other:SetShown(name == kind) end
     if not rawget(row,"Divider") then
