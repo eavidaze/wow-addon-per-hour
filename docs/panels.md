@@ -73,6 +73,8 @@ remain in Details. Tracked rates share Format:RateReading/RateText across the
 dashboard, tooltips and consultation views: a numeric value plus xp/h, g/m, etc.
 Gold rates convert copper to gold; absolute amounts use Format:Amount and native
 coin icons, preserving copper precision and negative signs.
+Left-dragging a counter, duration or estimate moves the dashboard and saves its
+position. Right-clicking opens Details when a current session exists.
 Value and unit sit together as a centered group without a
 background, with no status labels below the displays. When enabled,
 the Experience estimate appears above the primary display, between it and the

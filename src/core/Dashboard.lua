@@ -98,7 +98,20 @@ local function Display(parent, style)
     frame.Unit:SetHeight(0)
     frame:SetScript("OnEnter",Tooltip)
     frame:SetScript("OnLeave",function() GameTooltip:Hide() end)
-    frame:SetScript("OnClick",function() if PerHour.Session.Current then PerHour.SessionPanels:ShowCurrent() end end)
+    frame:RegisterForClicks("RightButtonUp")
+    frame:SetScript("OnClick",function(_,button)
+        if button == "RightButton" and PerHour.Session.Current then PerHour.SessionPanels:ShowCurrent() end
+    end)
+    frame:RegisterForDrag("LeftButton")
+    -- Reuse the panel's handlers so dragging a readout also saves its position.
+    frame:SetScript("OnDragStart",function(_,button)
+        local panel = Dashboard.Frame
+        panel:GetScript("OnDragStart")(panel,button)
+    end)
+    frame:SetScript("OnDragStop",function()
+        local panel = Dashboard.Frame
+        panel:GetScript("OnDragStop")(panel)
+    end)
     function frame:MeasureReading(reading,unit,valueSize,unitSize)
         local oldValue,oldUnit = self.Value:GetText(),self.Unit:GetText()
         local valueFont,oldValueSize,valueFlags = self.Value:GetFont()

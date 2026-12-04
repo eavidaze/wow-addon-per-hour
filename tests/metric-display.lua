@@ -1,6 +1,45 @@
 return function(t,fresh)
     local equal=t.equal
     fresh()
+    local dashboard=PerHour.Dashboard
+    local panel=dashboard.Frame
+    local readouts={dashboard.Displays[1],dashboard.Displays[2],dashboard.Displays[3],dashboard.Displays[4],
+        dashboard.Duration,dashboard.ExperienceEstimate,dashboard.ReputationEstimate}
+    for index,readout in ipairs(readouts) do
+        equal(readout.dragButtons[1],"LeftButton","readouts accept left-button dragging")
+        readout:GetScript("OnDragStart")(readout,"LeftButton")
+        equal(panel.moving,true,"dragging a readout moves the dashboard")
+        equal(panel.Dragging,true,"readout dragging uses the dashboard's tracking state")
+        equal(rawget(readout,"moving"),nil,"the readout itself stays anchored inside the dashboard")
+        panel:ClearAllPoints()
+        panel:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",100+index,800-index)
+        readout:GetScript("OnDragStop")(readout)
+        equal(panel.moving,false,"releasing a readout stops dashboard movement")
+        equal(panel.Dragging,false,"releasing a readout clears the dragging state")
+        local position=PerHour.Stores.Settings:GetPosition()
+        equal(position.x,100+index,"readout dragging saves the dashboard's horizontal position")
+        equal(position.y,800-index,"readout dragging saves the dashboard's vertical position")
+    end
+    local opened=0
+    local panels=PerHour.SessionPanels
+    local showCurrent=panels.ShowCurrent
+    panels.ShowCurrent=function() opened=opened+1 end
+    dashboard.Displays[2]:Click("RightButton")
+    equal(opened,0,"right-clicking a readout without a session leaves Details closed")
+    PerHour.Session:Start()
+    for _,readout in ipairs(readouts) do
+        equal(readout.clickButtons[1],"RightButtonUp","readouts register only right-button clicks")
+        readout:Click("LeftButton")
+        equal(opened,0,"left-clicking a readout does not open Details")
+    end
+    dashboard.Displays[2]:Click("RightButton")
+    equal(opened,1,"right-clicking a readout opens current Details")
+    panels.ShowCurrent=showCurrent
+    dashboard.Displays[2]:GetScript("OnDragStart")(dashboard.Displays[2],"LeftButton")
+    panel:Hide()
+    equal(panel.moving,false,"hiding the dashboard during a readout drag stops movement")
+    equal(panel.Dragging,false,"hiding the dashboard clears a readout drag")
+    fresh()
     local display=PerHour.Dashboard.Displays[2]
     local function hover()
         display:GetScript("OnEnter")(display)
