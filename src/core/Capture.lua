@@ -28,7 +28,7 @@ function Capture:Init()
             session:Touch()
             session:Call(module, "CustomOnEvent", self, event, ...)
             session:UpdateRates()
-            PerHour.Dashboard:RequestRefresh()
+            PerHour.Metrics:RequestRefresh()
         end)
     end
 end

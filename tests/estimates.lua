@@ -90,9 +90,9 @@ return function(t,fresh)
         equal(field:GetScript("OnDragStart"),nil,"metric rows have no drag handler")
     end
     panel.Positions[1]:SetValue("Honor")
-    equal(dashboard:GetConfiguredOrder()[1],"Honor","selector still swaps metrics at max level")
+    equal(PerHour.Metrics:GetState().order[1],"Honor","selector still swaps metrics at max level")
     panel.Positions[1].Selector.IncrementButton:Click()
-    equal(dashboard:GetConfiguredOrder()[1],"Gold","right arrow still swaps metrics")
+    equal(PerHour.Metrics:GetState().order[1],"Gold","right arrow still swaps metrics")
     panel.Positions[2].Selector.DecrementButton:Click()
-    equal(dashboard:GetConfiguredOrder()[1],"Honor","left arrow still swaps metrics")
+    equal(PerHour.Metrics:GetState().order[1],"Honor","left arrow still swaps metrics")
 end

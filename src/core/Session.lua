@@ -65,7 +65,7 @@ function Session:Sample(periodic)
 end
 function Session:Refresh()
     self:UpdateRates()
-    if PerHour.Dashboard then PerHour.Dashboard:RefreshDisplays() end
+    PerHour.Metrics:RefreshViews()
     if PerHour.SessionPanels then PerHour.SessionPanels:Invalidate() end
 end
 function Session:ResetModules()
@@ -99,8 +99,7 @@ function Session:Start()
         startXpPercent=Utils:IsFiniteNumber(maximum) and maximum > 0 and Utils:IsFiniteNumber(xp) and xp >= 0 and xp <= maximum
             and math.floor(xp / maximum * 100) or nil,
     }
-    local cap = GetMaxPlayerLevel and GetMaxPlayerLevel()
-    self.Current.startAtMaxLevel = Utils:IsFiniteNumber(level) and Utils:IsFiniteNumber(cap) and level >= cap
+    self.Current.startAtMaxLevel = PerHour.Metrics:IsAtMaxLevel(level)
     self.Issue = nil
     self.CheckingPlayed = false
     self.UpdatedAt = GetTime()

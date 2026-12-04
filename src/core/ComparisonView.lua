@@ -47,7 +47,7 @@ end
 function View:BuildRows(first,second)
     local rows={{kind="comparison",id="compare:header",header=true,height=28,
         values={"",first.name,"",second.name},tooltips={[2]=SessionTooltip(first),[4]=SessionTooltip(second)}}}
-    for _,name in ipairs({"Experience","Gold","Honor"}) do
+    for _,name in ipairs(PerHour.Metrics:GetSummaryOrder(first,second)) do
         rows[#rows+1]=MetricRow("compare:"..name,name,name,first.metrics[name],second.metrics[name])
     end
     local factions,ordered={},{}

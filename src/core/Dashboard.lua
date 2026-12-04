@@ -26,40 +26,11 @@ local DISPLAY_STYLES = {
     large={value=28,unit=12,height=29}, medium={value=18,unit=10,height=19},
     small={value=14,unit=10,height=15}, extraSmall={value=10,unit=9,height=11},
 }
-local DISPLAY_HEIGHTS = {DISPLAY_STYLES.large.height,DISPLAY_STYLES.medium.height,
-    DISPLAY_STYLES.small.height,DISPLAY_STYLES.small.height}
+local DISPLAY_HEIGHTS = {DISPLAY_STYLES.large.height,DISPLAY_STYLES.medium.height}
 local DISPLAY_GAP, XS_HEIGHT = 5, DISPLAY_STYLES.extraSmall.height
 local STACK_GAP = 10
 local READOUT_GAP, READOUT_PADDING = 1, 2
 
-function Dashboard:GetConfiguredOrder()
-    local result = {}
-    local maximum = GetMaxPlayerLevel and GetMaxPlayerLevel()
-    local level = UnitLevel("player")
-    local capped = Utils:IsFiniteNumber(level) and Utils:IsFiniteNumber(maximum) and level >= maximum
-    for _, name in ipairs(Settings:GetOrder()) do
-        if name ~= "Experience" or not capped then result[#result+1] = name end
-    end
-    return result, capped
-end
-function Dashboard:GetVisibleOrder()
-    local configured,capped = self:GetConfiguredOrder()
-    local result = {}
-    local tracked = PerHour.Modules.Reputation:HasTrackedFaction()
-    for _, name in ipairs(configured) do
-        if name ~= "Reputation" or tracked then result[#result+1] = name end
-    end
-    return result,capped
-end
-local function Metric(module)
-    if module.Name == "Reputation" and not module:HasTrackedFaction() then
-        return {total=0,duration=0,available=false}
-    end
-    if not PerHour.Session.Current then return {total=0,duration=0,available=true} end
-    local state = module.State
-    return { total=state.Element, duration=state.Time, available=state.HasStarted and state.Available ~= false,
-        partial=state.Partial, issue=state.Issue, pending=module.Name == "Gold" and next(state.PendingPrices) ~= nil }
-end
 local function Tooltip(display)
     local name = display.Metric
     if not name then
@@ -70,8 +41,7 @@ local function Tooltip(display)
         GameTooltip:Show()
         return
     end
-    local module = PerHour.Modules[name]
-    local metric = Metric(module)
+    local metric = PerHour.Metrics:GetReading(name)
     GameTooltip:SetOwner(display,"ANCHOR_RIGHT")
     GameTooltip:SetText(name)
     GameTooltip:AddDoubleLine("Total",metric.available and Format:Amount(name,metric.total) or "—")
@@ -149,22 +119,22 @@ local function Display(parent, style)
     end
     function frame:SetMetric(name)
         self.Metric = name
-        local module = PerHour.Modules[name]
-        local metric = Metric(module)
-        self:SetReading(Format:RateReading(name,metric))
+        local metric = PerHour.Metrics:GetReading(name)
+        local reading,unit = Format:RateReading(name,metric)
+        self:SetReading(reading,unit or Format:Unit(name))
     end
     return frame
 end
 function Dashboard:MeasureDisplays()
     -- Keep the primary/gauge width on its established font reference, independent
     -- of the compact text preset. Measure once using the client's actual fonts.
-    local referenceFonts = {{35,14},{24,12},{17,10},{17,10}}
+    local referenceFonts = {{35,14},{24,12},{17,10}}
     local side = 65
     for index,display in ipairs(self.Displays) do
         for _,reading in ipairs({"8888","88.8k"}) do
             for _,name in ipairs(PerHour.MetricOrder) do
                 for _,suffix in ipairs({"/h","/m"}) do
-                    local sizes = referenceFonts[index]
+                    local sizes = referenceFonts[math.min(index,3)]
                     local required = display:MeasureReading(reading,PerHour.Modules[name].ShortName..suffix,sizes[1],sizes[2])
                     if index == 1 then required=required*25/36 end
                     side=math.max(side,math.ceil(required))
@@ -201,17 +171,12 @@ function Dashboard:RestorePositions()
 end
 function Dashboard:Show()
     Settings:Set("shown",true)
-    self.Frame:Show(); self.Frame:Raise(); self:RefreshDisplays()
+    self.Frame:Show(); self.Frame:Raise(); PerHour.Metrics:RefreshViews()
 end
 function Dashboard:Toggle()
     if self.Frame:IsShown() then Settings:Set("shown",false); self.Frame:Hide() else self:Show() end
 end
 function Dashboard:RefreshScheduler() PerHour.Capture:RefreshScheduler() end
-function Dashboard:RequestRefresh()
-    if self.RefreshScheduled then return end
-    self.RefreshScheduled = true
-    C_Timer.After(0,function() self.RefreshScheduled=false; self:RefreshDisplays() end)
-end
 function Dashboard:LayoutActions()
     local frame=self.Frame
     if not self.FocusedActions then frame:LayoutActions(); return end
@@ -223,17 +188,14 @@ function Dashboard:LayoutActions()
     actions.finish:SetPoint("CENTER",frame.Border.Bg,"BOTTOMRIGHT",0,0)
     actions.discard:SetPoint("BOTTOM",actions.finish,"TOP",0,3)
 end
-function Dashboard:RefreshDisplays()
+function Dashboard:RefreshDisplays(state)
     if not self.Frame then return end
     self:RefreshPanelTypeButton()
     self:RefreshScheduler()
-    local order,capped = self:GetVisibleOrder()
-    if self.Capped ~= capped then
-        self.Capped = capped
-        if PerHour.SettingsPanel.Frame and PerHour.SettingsPanel.Frame:IsShown() then PerHour.SettingsPanel:Refresh() end
-    end
+    state = state or PerHour.Metrics:GetState()
+    local order = state.order
     if self.Frame:IsVisible() then
-        local mode = Settings:Get("panelType")
+        local mode = state.mode
         local focused = mode == "focused"
         if self.FocusedActions ~= focused then
             self.FocusedActions = focused
@@ -242,10 +204,10 @@ function Dashboard:RefreshDisplays()
             self.Frame.ActionBar:SetWidth(focused and self.Frame.FooterMinWidth or self.HorizontalActionsWidth)
             self:LayoutActions()
         end
-        local gauge = Settings:GetSpeedometerEnabled() and not capped
-        local experienceEstimate = Settings:GetEstimatesEnabled("Experience") and not capped
+        local gauge = Settings:GetSpeedometerEnabled() and state.enabled.Experience
+        local experienceEstimate = Settings:GetEstimatesEnabled("Experience") and state.enabled.Experience
         local reputationEstimate = Settings:GetEstimatesEnabled("Reputation")
-        local count = math.min(#order,mode == "full" and 4 or mode == "extended" and 2 or 1)
+        local count = #state.visible
         local duration = mode ~= "focused" and Settings:Get("showDuration")
         local side = self.SideWidth
         local center = gauge and self.PrimaryWidth or Pixel(self.PrimaryWidth*0.85)
@@ -264,8 +226,8 @@ function Dashboard:RefreshDisplays()
         local secondaryY = duration and -(STACK_GAP+XS_HEIGHT)/2 or 0
         -- Reserve the Full composition height so changing panel type cannot move the frame vertically.
         local leftHeight = #order >= 2 and DISPLAY_HEIGHTS[2]+(Settings:Get("showDuration") and STACK_GAP+XS_HEIGHT or 0) or 0
-        local rightHeight = #order == 4 and DISPLAY_HEIGHTS[3]+STACK_GAP+DISPLAY_HEIGHTS[4]
-            or #order >= 3 and DISPLAY_HEIGHTS[3] or 0
+        local rightRows = math.max(0,#order-2)
+        local rightHeight = rightRows > 0 and rightRows*DISPLAY_STYLES.small.height+(rightRows-1)*STACK_GAP or 0
         if experienceEstimate then top=math.max(top,DISPLAY_HEIGHTS[1]/2+2+XS_HEIGHT) end
         if reputationEstimate then bottom=bottom-2-XS_HEIGHT end
         if gauge then
@@ -281,16 +243,18 @@ function Dashboard:RefreshDisplays()
         primary:SetSize(center,DISPLAY_HEIGHTS[1]); primary:ClearAllPoints()
         primary:SetPoint("CENTER",self.Frame.Content,"CENTER",-(left+right)/2,primaryY)
         for index,display in ipairs(self.Displays) do
-            display:SetShown(index <= count and order[index] ~= nil)
+            local name = state.visible[index]
+            display:SetShown(name ~= nil)
             if index == 2 then
                 display:SetSize(side,DISPLAY_HEIGHTS[index]); display:ClearAllPoints()
                 display:SetPoint("RIGHT",primary,"LEFT",-DISPLAY_GAP,secondaryY-primaryY)
             elseif index > 2 then
-                display:SetSize(side,DISPLAY_HEIGHTS[index]); display:ClearAllPoints()
-                local offset = count == 4 and (DISPLAY_HEIGHTS[index]+STACK_GAP)/2 or 0
-                display:SetPoint("LEFT",primary,"RIGHT",DISPLAY_GAP,(index == 3 and offset or -offset)-primaryY)
+                display:SetSize(side,DISPLAY_STYLES.small.height); display:ClearAllPoints()
+                local offset = ((count-3)/2-(index-3))*(DISPLAY_STYLES.small.height+STACK_GAP)
+                display:SetPoint("LEFT",primary,"RIGHT",DISPLAY_GAP,offset-primaryY)
             end
-            if order[index] then display:SetMetric(order[index]) end
+            display.Metric = name
+            if name then display:SetMetric(name) end
         end
         self.Duration:SetShown(duration)
         self.Duration:SetSize(side,XS_HEIGHT)
@@ -360,12 +324,13 @@ function Dashboard:Init()
     end)
     self.HorizontalActionsWidth = frame.ActionBar:GetWidth()
     frame.ActionBar:SetScript("OnSizeChanged",function() self:LayoutActions() end)
-    frame:RegisterEvent("UPDATE_FACTION")
-    frame:SetScript("OnEvent",function() self:RequestRefresh() end)
     frame.PositionReady = false
     frame:SetPoint("CENTER",UIParent,"CENTER",0,0)
-    self.Displays = {Display(frame.Content,DISPLAY_STYLES.large),Display(frame.Content,DISPLAY_STYLES.medium),
-        Display(frame.Content,DISPLAY_STYLES.small),Display(frame.Content,DISPLAY_STYLES.small)}
+    self.Displays = {}
+    for index in ipairs(PerHour.MetricOrder) do
+        self.Displays[index] = Display(frame.Content,index == 1 and DISPLAY_STYLES.large
+            or index == 2 and DISPLAY_STYLES.medium or DISPLAY_STYLES.small)
+    end
     self.Duration = Display(frame.Content,DISPLAY_STYLES.extraSmall)
     self.Duration.TooltipTitle = "Duration"
     self:MeasureDisplays()
