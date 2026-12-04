@@ -63,7 +63,7 @@ function Panel:Show()
         frame:SetPoint("CENTER",UIParent,"CENTER",0,0)
         if UISpecialFrames then table.insert(UISpecialFrames,"PerHourSettingsPanel") end
         local general = Components:CreateFormGroup(frame.Content,{title="General"})
-        self.PanelType = general:AddField({type="select",label="Panel type",value=Settings:Get("panelType"),
+        self.PanelType = general:AddField({type="select",label="Layout",value=Settings:Get("panelType"),
             options={{value="focused",label="Focused"},{value="extended",label="Extended"},{value="full",label="Full"}},
             onChanged=function(value) Settings:Set("panelType",value); self:Apply() end})
         self.Rate = general:AddField({type="select",label="Rate",value=Settings:GetRate(),

@@ -32,7 +32,7 @@ estimated net gold** in one dashboard.
 
 1. Left-click the minimap clock to show the dashboard and press **Start**.
 2. Right-click the clock, or type `/perhour`, for **Settings**.
-3. Use **Current Session** on the dashboard, or click a readout, to review the current session.
+3. Use **Current Session** on the dashboard, or right-click a readout, to review the current session.
 4. Choose **Finish & Save** on the dashboard or **Finish Session** in the current
    Session window, keep or edit the suggested title, and confirm to save the result.
    Use **Discard & Reset** to discard the current session instead. Open **History**
@@ -49,6 +49,10 @@ Closing the dashboard keeps capture running. Pause excludes time and gains until
 Resume. Normal logout/login restores the session paused; a verified `/reload`
 restores its previous state. Offline and loading time are excluded. Uncertain
 continuity requires review before Resume, with partial coverage indicated.
+
+The top-left **Layout** button cycles Focused, Extended and Full, matching the
+selector in Settings. Left-drag a readout to move the dashboard. In Focused,
+hover the panel to show its side controls; Start/Pause/Resume stays visible.
 
 At maximum level, the Experience settings section is hidden along with its XP
 speedometer and estimate controls. Saved XP preferences are preserved; reputation

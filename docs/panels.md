@@ -13,7 +13,11 @@ The addon uses one shared dashboard and independent movable consultation windows
 Panels have two title styles: normal retains the native ornamental header for
 Settings and consultation windows; small uses a centered 10 px muted gold caption
 inside the tracker border, with no ornamental plate and a shorter header area.
-The tracker's X appears only while hovering the panel or its controls.
+The tracker's X and top-left layout button appear only while hovering the
+panel or its controls, including either corner button outside the border.
+In Focused, the four side icons share this hover behavior, including their portions
+outside the border. Start/Pause/Resume stays visible. The icons' reserved positions
+and panel dimensions stay fixed while hidden. Extended and Full keep session controls visible.
 Normal footer buttons have a 96 px minimum width and 28 px height, with 32 px
 horizontal text padding. Footer groups are centered; Compare does not
 stretch to the panel width. Longer labels grow to fit. History and Details share
@@ -38,6 +42,7 @@ PanelWindows.lua owns placement and fitting, without per-frame polling or new se
 | Minimap / broker left click | Show/hide dashboard; leave capture unchanged. |
 | Minimap / broker right click | Open Settings. |
 | Dashboard X | Hide only the dashboard. |
+| Dashboard top-left arrow | Cycle Focused → Extended → Full → Focused and save the layout. |
 | Start / Pause / Resume | Control the shared session. |
 | Tracker Finish & Save, or current Details footer | Confirm, freeze and save result, then wait for Start. |
 | Tracker History | Browse saved summaries. |
@@ -53,7 +58,13 @@ with broker displays. Dragging uses LibDBIcon's own positioning code.
 ## Dashboard and settings
 
 Full shows primary, secondary and two tertiary readouts. Extended shows primary
-and secondary. Focused shows only primary. Counters have no name labels above them;
+and secondary. Focused shows only primary. The top-left arrow uses the native
+RedButton-Expand artwork in Focused/Extended and RedButton-Condense in
+Full. It inherits the X's UIPanelCloseButton template, 24 x 24 px size,
+frame level and RedButton-Highlight, keeping both corners visually consistent.
+Its tooltip uses "Layout" and shows the current and next layout on click.
+The Settings selector uses the same label. Changes stay synchronized and leave the
+session unchanged. Counters have no name labels above them;
 their units identify the metric, with lowercase xp. Before Start, counters and
 duration show zero without an Unavailable warning. Metric tooltips show only the
 metric name, total and the opposite rate: per minute when the display uses per
@@ -62,6 +73,8 @@ remain in Details. Tracked rates share Format:RateReading/RateText across the
 dashboard, tooltips and consultation views: a numeric value plus xp/h, g/m, etc.
 Gold rates convert copper to gold; absolute amounts use Format:Amount and native
 coin icons, preserving copper precision and negative signs.
+Left-dragging a counter, duration or estimate moves the dashboard and saves its
+position. Right-clicking opens Details when a current session exists.
 Value and unit sit together as a centered group without a
 background, with no status labels below the displays. When enabled,
 the Experience estimate appears above the primary display, between it and the
@@ -80,7 +93,10 @@ The primary width scales from the secondary by their height ratio (60:42).
 Secondary and tertiary displays share the same width. The panel fits the visible
 columns and their contents, including duration, estimates and the gauge.
 Focused, Extended and Full reserve the same height for the current composition;
-switching type changes width and visibility without a vertical resize.
+switching layouts changes width and visibility without a vertical resize.
+The dashboard keeps its top-left anchor after initial placement, restoring its
+position and dragging. Width changes extend or retract the right edge, keeping
+the layout button at the same screen position for consecutive clicks.
 Each column is centered vertically as a whole, including the XS + MD block on
 the left. Displays use explicit whole-pixel sizes: LG / MD / SM / XS fonts are
 28 / 18 / 14 / 10 px, with heights of 29 / 19 / 15 / 11 px and units of 12 / 10 / 10 / 9 px.
@@ -254,16 +270,16 @@ or Settings. Finish turns open current Details into the archived record.
 The current Details footer shows Finish Session while running or paused, including
 recovery/verification states. Archived Details hides it and recenters the remaining
 action. The tracker footer has five fixed controls in this order: History,
-Current Session, Start/Pause/Resume, Finish & Save, Discard & Reset. The center
+Current Session, Start/Pause/Resume, Discard & Reset, Finish & Save. The center
 button retains its 96 px width; the four side actions use circular icons.
 Finish uses Inv_enchant_formulagood_01 and Discard uses Inv_misc_bandage_07.
 Full and Extended retain the horizontal row. Focused stacks History above Current
-Session on the left border and Finish above Discard on the right border, with a
+Session on the left border and Discard above Finish on the right border, with a
 3 px gap between each pair. The main button stays centered on the bottom edge.
 Focused uses the compact footer minimum width instead of reserving the whole row;
 switching back restores the horizontal layout.
-Without a current session, Current Session, Finish and Discard remain visible but
-disabled, desaturated and darkened by a 55% black overlay clipped to the icon;
+When session controls are visible, Current Session, Finish and Discard without a
+current session are disabled, desaturated and darkened by a 55% black overlay clipped to the icon;
 button opacity and the gold border remain unchanged. Settings is available through /perhour and minimap/broker
 right click. Both Finish controls call
 Session:Finish(). Every public
@@ -390,6 +406,10 @@ or SavedVariables writes. Test these on the game client:
    preserve History, return to Start and remain cleared after reload.
 4. **Layouts:** Full, Extended and Focused; Show duration on/off; gauge on/off;
    each estimate on/off separately and together. Check all ten gauge maxima and /h versus /m.
+   Verify the Layout label in Settings and the corner tooltip. Cycle layouts with
+   consecutive corner clicks after placing the tracker left, center and right;
+   the top-left button must stay under the cursor while only the right edge moves.
+   Repeat after reload and while changing layouts through Settings.
    Check the five footer icons, centered main button and disabled idle controls.
    Open Settings for the first time after reload, before dragging or reopening it;
    verify all eligible metric rows, labels, checkboxes and selector arrows appear.

@@ -74,14 +74,24 @@ local function CreatePanelTitle(frame, settings, style)
 end
 
 -- Install after the panel's controls and tooltip scripts have been created.
-function Components:SetupCloseButtonHover(frame)
-    local close = frame.CloseButton
+function Components:SetupCloseButtonHover(frame, ...)
+    local buttons = {frame.CloseButton, ...}
+    local function SetShown(shown)
+        for _,button in ipairs(buttons) do
+            button:SetShown(frame:IsVisible() and (shown or button.ShowWithoutHover == true))
+        end
+    end
     local function Refresh()
-        close:SetShown(frame:IsVisible() and (frame:IsMouseOver() or (close:IsShown() and close:IsMouseOver())))
+        local hovered = frame:IsMouseOver()
+        for _,button in ipairs(buttons) do
+            hovered = hovered or (button:IsShown() and button:IsMouseOver())
+        end
+        SetShown(frame:IsVisible() and hovered)
     end
     local function Enter()
-        if frame:IsVisible() then close:Show() end
+        if frame:IsVisible() then SetShown(true) end
     end
+    frame.RefreshHoverControls = Refresh
     local function HookRegion(region)
         -- Binding mouse scripts can enable input. Leave decorative children passive
         -- so the panel still receives hover, clicks and drag gestures through them.
@@ -93,9 +103,9 @@ function Components:SetupCloseButtonHover(frame)
         end
         for _, child in ipairs({ region:GetChildren() }) do HookRegion(child) end
     end
-    -- Child buttons consume mouse motion; their events must also keep the X visible.
+    -- Child controls and protruding corner buttons share the panel's hover state.
     HookRegion(frame)
-    frame:HookScript("OnHide", function() close:Hide() end)
+    frame:HookScript("OnHide", function() SetShown(false) end)
     frame:HookScript("OnShow", Refresh)
     Refresh()
 end
