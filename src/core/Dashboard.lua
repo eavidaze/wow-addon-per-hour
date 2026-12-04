@@ -171,6 +171,17 @@ function Dashboard:RequestRefresh()
     self.RefreshScheduled = true
     C_Timer.After(0,function() self.RefreshScheduled=false; self:RefreshDisplays() end)
 end
+function Dashboard:LayoutActions()
+    local frame=self.Frame
+    if not self.FocusedActions then frame:LayoutActions(); return end
+    local actions=frame.Actions
+    for _,key in ipairs({"history","current","primary","finish","discard"}) do actions[key]:ClearAllPoints() end
+    actions.primary:SetPoint("CENTER",frame.ActionBar,"CENTER",0,0)
+    actions.current:SetPoint("CENTER",frame.Border.Bg,"BOTTOMLEFT",0,0)
+    actions.history:SetPoint("BOTTOM",actions.current,"TOP",0,3)
+    actions.discard:SetPoint("CENTER",frame.Border.Bg,"BOTTOMRIGHT",0,0)
+    actions.finish:SetPoint("BOTTOM",actions.discard,"TOP",0,3)
+end
 function Dashboard:RefreshDisplays()
     if not self.Frame then return end
     self:RefreshScheduler()
@@ -181,6 +192,12 @@ function Dashboard:RefreshDisplays()
     end
     if self.Frame:IsVisible() then
         local mode = Settings:Get("panelType")
+        local focused = mode == "focused"
+        if self.FocusedActions ~= focused then
+            self.FocusedActions = focused
+            self.Frame.ActionBar:SetWidth(focused and self.Frame.FooterMinWidth or self.HorizontalActionsWidth)
+            self:LayoutActions()
+        end
         local gauge = Settings:GetSpeedometerEnabled() and not capped
         local experienceEstimate = Settings:GetEstimatesEnabled("Experience") and not capped
         local reputationEstimate = Settings:GetEstimatesEnabled("Reputation")
@@ -282,6 +299,8 @@ function Dashboard:Init()
         },
     })
     self.Frame = frame
+    self.HorizontalActionsWidth = frame.ActionBar:GetWidth()
+    frame.ActionBar:SetScript("OnSizeChanged",function() self:LayoutActions() end)
     frame:RegisterEvent("UPDATE_FACTION")
     frame:SetScript("OnEvent",function() self:RequestRefresh() end)
     frame.PositionReady = false

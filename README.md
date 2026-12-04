@@ -24,7 +24,7 @@ imported. The revamp starts with its own defaults and empty history.
 - History opens saved sessions, supports Rename and confirmed Delete, and compares two
   selected sessions with all metrics. Its character selector can show other characters.
 - Settings controls Focused / Extended / Full, metric order, /h or /m, duration,
-  separate XP/reputation estimates, XP speedometer and watched faction. Use metric selectors or arrows to reorder.
+  separate XP/reputation estimates, XP speedometer and watched faction. XP settings hide at maximum level. Use metric selectors or arrows to reorder.
 - Changing faction preserves earlier results. None stops only reputation capture.
 - Reload restores the verified state; normal logout returns to a paused session.
 - /perhour opens Settings; /perhour xp|gold|honor|rep shows the shared panel.

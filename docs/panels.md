@@ -123,7 +123,9 @@ seconds and two bars when inactive. See the Design System component catalog and
 src/licenses/MaterialUI.txt for attribution.
 The gauge always reads XP, regardless of primary metric. Experience and Reputation
 each end with an independent Show estimates checkbox in Settings. Both default off;
-the previous shared estimate preference is not migrated. At max level, the XP
+the previous shared estimate preference is not migrated. At maximum level, the
+entire Experience section is hidden and its saved speedometer and estimate
+preferences are preserved. Reputation settings remain available. The XP
 estimate and gauge are hidden while the Reputation estimate remains available.
 The gauge occupies the primary display's width. Its labels stay at 10 px while
 only the arc, tick marks and needle geometry resize. Compact artwork uses
@@ -255,7 +257,11 @@ action. The tracker footer has five fixed controls in this order: History,
 Current Session, Start/Pause/Resume, Finish & Save, Discard & Reset. The center
 button retains its 96 px width; the four side actions use circular icons.
 Finish uses Inv_enchant_formulagood_01 and Discard uses Inv_misc_bandage_07.
-The five controls also set the minimum width for Focused and Extended layouts.
+Full and Extended retain the horizontal row. Focused stacks History above Current
+Session on the left border and Finish above Discard on the right border, with a
+3 px gap between each pair. The main button stays centered on the bottom edge.
+Focused uses the compact footer minimum width instead of reserving the whole row;
+switching back restores the horizontal layout.
 Without a current session, Current Session, Finish and Discard remain visible but
 disabled, desaturated and darkened by a 55% black overlay clipped to the icon;
 button opacity and the gold border remain unchanged. Settings is available through /perhour and minimap/broker
