@@ -24,15 +24,30 @@ purchase-cost accounting.
 
 ## Prices and session-local stock
 
-The fixed priority is TSM DBMarket -> Auctionator last scan -> Vendor, with vendor
+The default priority is TSM DBMarket -> Auctionator last scan -> Vendor, with vendor
 as the minimum. Providers are optional. Gray items always use vendor value.
 Binding/quality/quest-item metadata controls market eligibility. Prices use integer
 copper; invalid, unavailable or restricted market values fall through. Missing
 native metadata stays pending; missing market data uses vendor immediately.
 
+In Settings > Gold, **Use vendor prices only** values items at their native sell
+price without querying TSM or Auctionator. The per-character preference defaults
+off and takes effect immediately for new item records, including within the same
+session. Recorded income and expenses keep their prices. Pending records retain
+the pricing choice accepted with the original event, including across reload.
+Expenses reuse acquisition values when available; unmatched old stock uses the
+choice active when the expense is recorded. Unsellable items with a known zero
+vendor price are omitted in vendor mode; missing native data remains pending.
+
 Accepted quotes stay fixed. Pending accepted entries can settle while the session
 remains open, including pause and recovery, without adding a second income event.
 Known zero-value items are omitted; missing data is not treated as zero.
+
+Item-data replies only trigger an inventory scan for pending receipts, items in
+the previous inventory snapshot or items the native item count reports as carried.
+Unrelated lookups, such as auction-house results, do not rescan bags. Newly arrived
+items remain covered before BAG_UPDATE_DELAYED, and carried consumables can still
+receive late spell metadata.
 
 The ledger allocates acquisitions FIFO within the current session. Observed bag
 losses that are not expenses retire available lots, without changing collection
@@ -127,6 +142,13 @@ See [stores.md](stores.md#temporary-v1-migration-and-removal) for removal instru
 Run lua tests/forever.lua with Lua 5.1. The preserved Gold/provider regressions cover
 localized loot, rewards, external transfers, expenses, FIFO retirement, pending
 entries, quest deliveries, pause/load/save boundaries and source reconstruction.
+Vendor-mode cases cover the Settings control, character preference, zero market
+API calls, pending receipts, FIFO and old-stock expenses, reload and policy changes
+within one session. Existing market-aware entries without a policy keep automatic
+pricing; no new data migration is performed.
+Item-data regressions cover 42,000 unrelated replies without bag scans, late
+consumable metadata, arrivals before bag notifications and pending receipts
+settling after removal or pause.
 Revamp cases additionally cover shared controls, frozen incomplete archives,
 independent stock between sessions and retention.
 
@@ -135,6 +157,8 @@ food/potions through bags/actions/macros, canceled/failed actions, personal/guil
 repair and taxi routes. Repeat with no market addon and with installed optional
 providers. Verify actual order of native bag/cast/quest/money events, hidden capture,
 reload/logout, tooltips, scrolling and copper values. These remain client checks.
+Also compare auction-house opening/searching with and without Per Hour during a
+running session; simulated event counts do not establish actual client FPS.
 
 API references: [item prices and spells](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/ItemDocumentation.lua),
 [quest item receipts](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/LootDocumentation.lua),

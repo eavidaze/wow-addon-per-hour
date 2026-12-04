@@ -52,6 +52,9 @@ these skills does not run a release or resume a stopped operation.
   ZIP asset. Respect bounded retries and polling; if an external blocker remains,
   report the completed and pending stages without claiming completion. Honor a
   user stop immediately and do not promise monitoring after ending the turn.
+- Complete the publication skill's final checkout step: leave the invoking
+  repository on `main`, fast-forwarded from the selected remote, preserving local
+  work and staging choices. Defer preparation's checkout step until this point.
 
 ## Report the outcome
 
@@ -60,3 +63,5 @@ commit, tag/title, release URL, workflow URL/conclusion and ZIP asset. State the
 local CurseForge listing review result and any remaining in-game validation or
 external blocker. Distinguish a successful upload from CurseForge public
 availability. Do not replace execution with a manual command list unless asked.
+Confirm the final local branch and update to remote `main`; report any checkout
+blocker separately from publication without claiming the checkout succeeded.

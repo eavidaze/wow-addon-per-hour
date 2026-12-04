@@ -203,6 +203,9 @@ assert(loadfile("tests/session-indicator.lua"))()(t,fresh)
 assert(loadfile("tests/duration.lua"))()(t,fresh)
 assert(loadfile("tests/panel-windows.lua"))()(t,fresh)
 assert(loadfile("tests/settings-first-open.lua"))()(t,fresh)
+assert(loadfile("tests/settings-expansion.lua"))()(t,fresh)
+assert(loadfile("tests/settings-sections.lua"))()(t,fresh)
+assert(loadfile("tests/vendor-prices.lua"))()(t,fresh)
 assert(loadfile("tests/session-lists.lua"))()(t,fresh)
 assert(loadfile("tests/details-view.lua"))()(t,fresh)
 assert(loadfile("tests/panel-actions.lua"))()(t,fresh)
@@ -219,7 +222,7 @@ local context={
     equal=equal,near=near,event=event,tick=tick,fixture=t.gold,copy=copy,
     fresh=fresh,login=t.reload,playedTime=t.playedTime,finish=t.finish,click=function() PerHour.Session:Toggle() end,
 }
-for _,file in ipairs({"gold.lua","gold-quest-deliveries.lua","pricing.lua","gold-pending.lua","gold-stock.lua"}) do
+for _,file in ipairs({"gold.lua","gold-quest-deliveries.lua","pricing.lua","gold-pending.lua","gold-stock.lua","gold-item-data.lua"}) do
     assert(loadfile("tests/"..file))()(context)
 end
 print("PASS: "..t.checks().." Forever revamp simulation checks (".._VERSION..")")

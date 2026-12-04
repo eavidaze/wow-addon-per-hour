@@ -464,6 +464,10 @@ function CreateRadioButtonGroup()
     return group
 end
 function CreateFrame(kind, name, parent, template)
+    -- Forever declares MinimalScrollBar as an EventFrame, not a plain Frame.
+    if template == "MinimalScrollBar" then
+        assert(kind == "EventFrame", "MinimalScrollBar requires an EventFrame in Forever")
+    end
     assert(template == nil or template == "UIPanelButtonTemplate" or template == "SharedGoldRedButtonSmallTemplate"
         or template == "DialogBorderTranslucentTemplate" or template == "FlatPanelBackgroundTemplate"
         or template == "MinimalTabTemplate"
@@ -480,6 +484,8 @@ function CreateFrame(kind, name, parent, template)
     end
     local frame = object(name)
     frame.parent, frame.template, frame.kind = parent, template, kind
+    if kind == "ScrollFrame" then scrollBoxFixture.InitializeScrollFrame(frame) end
+    if template == "MinimalScrollBar" then scrollBoxFixture.InitializeScrollBar(frame) end
     if kind == "ItemButton" then
         frame:SetSize(37, 37)
         frame.icon = frame:CreateTexture(nil, "BORDER")

@@ -58,6 +58,10 @@ At maximum level, the Experience settings section is hidden along with its XP
 speedometer and estimate controls. Saved XP preferences are preserved; reputation
 settings remain available.
 
+Settings uses a fixed window with scrolling and collapsible sections. General
+and Metrics Order open by default; click the other headers to see their controls.
+At maximum level, metric selectors omit Experience and offer one Tertiary position.
+
 New session names use the starting area and a counter, such as `Elwynn Forest - 1`.
 The counter starts at 1 per character and advances only when saving the complete
 unchanged suggestion. Custom names, discarded sessions and later renames leave it
@@ -66,9 +70,12 @@ preserved without a new migration.
 
 Gold includes looted money, quest rewards and collected items, subtracting
 consumables, quest-delivered items, personal repairs and paid flights. Item prices
-use optional **TSM DBMarket > Auctionator last scan > vendor**, with vendor as the
-minimum. Gray items use vendor value. Quotes remain fixed; expenses reuse
-session-local acquisition values when available. Transfers, mail, purchases and
+use optional **TSM DBMarket > Auctionator last scan > vendor** by default, with
+vendor as the minimum. Enable **Settings > Gold > Use vendor prices only** to
+skip market integrations for new item records immediately, even during a session.
+The character preference preserves earlier prices and recorded history. Gray
+items use vendor value. Quotes remain fixed; expenses reuse session-local
+acquisition values when available. Transfers, mail, purchases and
 vendor-sale receipts are excluded. Gold is estimated farming value.
 
 Finish excludes unresolved Gold values and freezes recorded prices. History

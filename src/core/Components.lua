@@ -117,6 +117,8 @@ function Components:SetupFieldStack(frame, content, baseHeight, gap)
         if self.LayingOutFields then return end
         self.LayingOutFields = true
         local height = 0
+        -- Collapsing changes the section's occupied height, not its child layout.
+        -- Hidden controls still need valid bounds before their first native Show.
         for _, field in ipairs(self.Fields) do
             if field:IsShown() then
                 if height > 0 then height = height + gap end
@@ -126,7 +128,7 @@ function Components:SetupFieldStack(frame, content, baseHeight, gap)
             end
         end
         self.ContentHeight = height
-        self:SetHeight(baseHeight + height)
+        self:SetHeight(baseHeight + (self.Collapsed == true and 0 or height))
         self.LayingOutFields = false
     end
     function frame:AddField(field)
@@ -136,6 +138,39 @@ function Components:SetupFieldStack(frame, content, baseHeight, gap)
         field:HookScript("OnHide", function() self:LayoutFields() end)
         self:LayoutFields()
         return field
+    end
+end
+
+function Components:SetupScrollableForm(frame, settings, baseHeight)
+    local insets = frame.ContentInsets
+    local width = settings.width - insets.left - insets.right - 22
+    local height = settings.height - baseHeight
+    local scroll = CreateFrame("ScrollFrame", nil, frame.Content)
+    scroll:SetSize(width, height)
+    scroll:SetPoint("TOPLEFT", frame.Content, "TOPLEFT", 0, 0)
+    scroll:SetPoint("BOTTOMRIGHT", frame.Content, "BOTTOMRIGHT", -22, 0)
+    scroll:EnableMouseWheel(true)
+    local bar = CreateFrame("EventFrame", nil, frame.Content, "MinimalScrollBar")
+    bar:SetSize(12, height)
+    bar:SetPoint("TOPLEFT", scroll, "TOPRIGHT", 6, 0)
+    bar:SetPoint("BOTTOMLEFT", scroll, "BOTTOMRIGHT", 6, 0)
+    bar:Init(1, 0)
+    bar:SetHideIfUnscrollable(true)
+    ScrollUtil.InitScrollFrameWithScrollBar(scroll, bar)
+    local content = CreateFrame("Frame", nil, scroll)
+    content:SetSize(width, 1)
+    scroll:SetScrollChild(content)
+    self:SetupFieldStack(content, content, 0, 12)
+    frame.ScrollFrame, frame.ScrollBar, frame.FormContent = scroll, bar, content
+    frame.Fields = content.Fields
+    function frame:AddField(field) return content:AddField(field) end
+    function frame:LayoutFields()
+        content:LayoutFields()
+        frame.ContentHeight = content.ContentHeight
+        -- Refresh clipping even when the final height is unchanged. Section
+        -- children may have just become visible after their native OnShow work.
+        scroll:UpdateScrollChildRect()
+        scroll:SetVerticalScroll(math.min(scroll:GetVerticalScroll(), scroll:GetVerticalScrollRange()))
     end
 end
 
@@ -192,8 +227,13 @@ function Components:CreatePanel(parent, settings)
     frame.Content:SetPoint("TOPLEFT", frame, "TOPLEFT", frame.ContentInsets.left, -frame.ContentInsets.top)
     frame.Content:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -frame.ContentInsets.right, frame.ContentInsets.bottom)
     frame.ContentComponent = false
-    self:SetupFieldStack(frame, frame.Content, baseHeight,
-        settings.form and 20 or FIELD_GAP)
+    if settings.scrollable then
+        assert(settings.form and settings.height, "Scrollable forms require a fixed height")
+        self:SetupScrollableForm(frame, settings, baseHeight)
+    else
+        self:SetupFieldStack(frame, frame.Content, baseHeight,
+            settings.form and 20 or FIELD_GAP)
+    end
 
     -- A custom component uses the panel's content region; forms keep AddField's layout.
     function frame:SetContent(component)

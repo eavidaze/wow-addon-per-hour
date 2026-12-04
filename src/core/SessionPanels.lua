@@ -159,7 +159,7 @@ function Panels:RefreshDetails()
     end
     if not self.CurrentDetails and not self:Exists(record,false) then self.Details:Hide(); return end
     local notice = not record.goldGroups and "Item totals unavailable; preserved summaries remain complete."
-        or "Check items to include them in Gold. Item prices: TSM > Auctionator > Vendor; vendor minimum."
+        or "Check items to include them in Gold. Recorded item prices stay fixed."
     if record.metrics.Gold.incomplete then notice="Incomplete · frozen at Finish. Unresolved values were not included.\n"..notice end
     if self.CurrentDetails then
         notice=(PerHour.Session.CheckingPlayed and "Verifying saved session. " or record.needsReview and "Review preserved totals before Resume. "

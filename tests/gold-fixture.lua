@@ -65,6 +65,13 @@ C_Item = {
         local item = fixture.items[id]
         if item and item.spell then return "Use", item.spell end
     end,
+    GetItemCount = function(id)
+        local count = 0
+        for _, item in pairs(fixture.bags) do
+            if item.id == id then count = count + item.count end
+        end
+        return count
+    end,
     RequestLoadItemDataByID = function(id) fixture.requests[id] = true end,
 }
 C_Container = {

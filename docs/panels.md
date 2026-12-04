@@ -57,6 +57,31 @@ with broker displays. Dragging uses LibDBIcon's own positioning code.
 
 ## Dashboard and settings
 
+Settings uses a fixed 560 x 600 window. Its form scrolls with the mouse wheel or
+the native scrollbar while the title and Close action stay fixed. The scrollbar
+appears only when expanded content exceeds the viewport. Click a section header
+to expand or collapse it: **General** and **Metrics Order** start expanded;
+**Experience**, **Gold** and **Reputation** start collapsed. Expansion choices
+remain in memory when reopening the window and reset on addon reload.
+
+Level eligibility and section expansion are separate: level filters the available
+metrics, while expansion only controls the section's content visibility. Even
+initially collapsed sections keep their body's full height and their fields'
+anchors; only the section's occupied height shrinks to its header. The body is
+not bottom-anchored to that collapsed header. Opening the window, expanding a
+section and leveling up share one deferred refresh after native child OnShow
+handlers, followed by a scroll-child rectangle update even when height is unchanged.
+This avoids depending on dragging the window to refresh clipping. Toggle symbols
+use the section title's font at two points larger.
+
+At maximum level, Experience is absent from both its settings section and the
+metric selectors. The remaining positions are **Primary**, **Secondary** and
+**Tertiary**; below the cap, the four-position layout uses **Tertiary upper** and
+**Tertiary lower**. Saved metric order and XP preferences are preserved. An open
+Settings window refreshes after leveling up. Show duration's tooltip explains
+active time, the Full/Extended layouts and Focused's always-hidden duration;
+hiding duration never stops tracking.
+
 Full shows primary, secondary and two tertiary readouts. Extended shows primary
 and secondary. Focused shows only primary. The top-left arrow uses the native
 RedButton-Expand artwork in Focused/Extended and RedButton-Condense in
@@ -143,6 +168,10 @@ the previous shared estimate preference is not migrated. At maximum level, the
 entire Experience section is hidden and its saved speedometer and estimate
 preferences are preserved. Reputation settings remain available. The XP
 estimate and gauge are hidden while the Reputation estimate remains available.
+The Gold section, between Experience and Reputation, contains **Use vendor prices
+only**. It defaults off, remains available at maximum level and selects native
+vendor valuation for new item records immediately. One session can contain both
+market and vendor quotes; recorded prices stay fixed when the preference changes.
 The gauge occupies the primary display's width. Its labels stay at 10 px while
 only the arc, tick marks and needle geometry resize. Compact artwork uses
 analytic edge coverage baked directly at the final texture resolution, linear
@@ -413,8 +442,14 @@ or SavedVariables writes. Test these on the game client:
    Check the five footer icons, centered main button and disabled idle controls.
    Open Settings for the first time after reload, before dragging or reopening it;
    verify all eligible metric rows, labels, checkboxes and selector arrows appear.
+   Check the fixed window size, initial expansion choices and Show duration's
+   tooltip. Expand every section, reach the last controls by wheel and scrollbar,
+   then collapse sections while scrolled down. Title and Close stay fixed; no
+   blank scroll range or open dropdown should remain after collapsing its section.
 5. **Metric order:** swap by selectors and their arrows. Reach/use max level,
    confirm XP leaves positions and others move up without clearing saved order.
+   At level 60, verify Experience is absent from selectors and its own section;
+   the remaining labels are Primary, Secondary and Tertiary, without upper/lower.
 6. **Reputation:** A -> B -> A, changes in the native reputation UI, and None.
    Details must combine repeated intervals into one row per faction with correct
    Duration/Rate/Total, current-faction colors and a No faction row for untracked time.
@@ -426,6 +461,10 @@ or SavedVariables writes. Test these on the game client:
 9. **Prices:** vendor only; optional TSM/Auctionator; fixed quotes; pending data
    during pause/reload; Finish unresolved values; response after another Start.
    Frozen history must not change or leak income into the next session.
+   Toggle **Settings > Gold > Use vendor prices only** during a running and paused
+   session; verify new item records use the selection immediately, earlier prices
+   stay fixed and pending records retain their original choice across reload.
+   Check the native tooltip and Gold section at maximum level.
 10. **History:** current and archived Details, long event scrolling, Rename,
     duplicate names, cancel/confirm Delete and Compare. Check native item/quest
     tooltips and complete copper values, including negative totals.

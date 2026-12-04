@@ -43,6 +43,10 @@ function Settings:Set(key, value)
 end
 function Settings:GetRate() return self.Data.rate end
 function Settings:SetRate(value) assert(value == "hour" or value == "minute"); self.Data.rate = value end
+function Settings:GetVendorPricesOnly() return self.Data.vendorPricesOnly == true end
+function Settings:SetVendorPricesOnly(value)
+    assert(type(value) == "boolean"); self.Data.vendorPricesOnly = value
+end
 function Settings:GetEstimatesEnabled(source)
     return self.Data[assert(ESTIMATE_KEYS[source], "Unknown estimate source")]
 end
