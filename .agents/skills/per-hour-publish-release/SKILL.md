@@ -17,11 +17,15 @@ request to stop remains effective until the user requests resumption.
 
 - Read `AGENTS.md`, `docs/releasing.md`, `.github/workflows/release.yml` and
   `pkgmeta.yaml`. Inspect the local branch, working tree and index without
-  changing the user's branch, files or staging choices. Never execute a commit.
-- Prefer a supplied PR URL/number. Otherwise identify the unique PR for the
-  current branch targeting `main` in the configured repository. Ask only if the
-  intended PR cannot be identified unambiguously. Inspect the head repository,
-  base, head SHA, diff, state, mergeability, checks and review requirements.
+  changing files or staging choices. Keep the branch unchanged during candidate
+  inspection; return to `main` at the final checkout step. Never execute a commit.
+- Prefer a supplied PR URL/number or the verified PR retained from preparation
+  in the session. Otherwise identify the unique PR for the current topic branch
+  targeting `main` in the configured repository. When already on `main`, use the
+  session's release context and open PRs to identify the prepared candidate;
+  do not treat `main` as the PR head. Ask only if the intended PR cannot be
+  identified unambiguously. Inspect the head repository, base, head SHA, diff,
+  state, mergeability, checks and review requirements.
 - Read `per-hour.toc` and `docs/releases/<toc-version>.md` from the PR's committed
   head, not from an uncommitted local candidate. Respect the prepared version
   and any explicit requested version. Do not apply another bump or silently
@@ -108,12 +112,23 @@ request to stop remains effective until the user requests resumption.
   or actual in-game validation. Do not modify secrets, CI or external listing
   fields as part of routine publication.
 
+## Return to main
+
+- Once publication, workflow completion and the ZIP asset are verified, follow
+  **Local checkout after the workflow** in `docs/releasing.md`. Leave the invoking
+  checkout on the updated `main`, preserving unrelated files and staging choices.
+  This is also the final checkout step when invoked through `$per-hour-release`.
+- A blocked checkout does not undo a published release. Report the actual branch
+  and blocker separately; never discard local work or claim cleanup succeeded.
+
 ## Report
 
 - Identify the PR, merge status, verified commit, TOC version, tag/title,
   release URL, workflow URL/status, ZIP asset and any optional CurseForge
   listing differences or in-game checks. Do not claim completion from a command
   that was only prepared or a run that is still pending.
+- Confirm the final local branch and its update to remote `main`, or identify
+  the remaining checkout blocker.
 - Keep the final response focused on completed outcomes, links and any genuine
   external blocker. Supply a manual command sequence only when the user explicitly
   requests it. Do not introduce another bump or unrelated commits.

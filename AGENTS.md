@@ -27,6 +27,10 @@
   the user has stopped.
 - Preserve the user's existing changes and staging choices; leave edits available for review and testing.
 - Follow the branch name requested by the user.
+- Work on a branch related to the current change. Check its scope before editing
+  and whenever the user asks to commit. Reuse it only for the same ongoing work;
+  otherwise create a new branch from the updated remote `main`, preserving local
+  changes and staging choices. Do not reuse a branch whose work was already merged.
 - Name working branches `<type>/<short-description>`, using the same types and purposes as commits:
   `feat`, `fix`, `refactor`, `docs`, `test`, `ci`, and `chore`.
 - Write branch descriptions in English, in lowercase, with words separated by hyphens.
@@ -55,3 +59,8 @@
 - Release tags and titles use `v` followed by the base version in `per-hour.toc`,
   without the trailing `-forever` (for example, `v1.2.0`).
 - Follow `docs/releasing.md` for publishing; publishing a GitHub Release triggers the upload workflow.
+- After completing a requested release workflow, leave the invoking checkout on
+  `main`, updated by fast-forward from the selected remote. Standalone preparation
+  returns after PR creation; the combined workflow returns after publication.
+  Preserve unrelated files and staging choices; report any checkout or fast-forward
+  blocker without discarding work. See `docs/releasing.md` for the procedure.

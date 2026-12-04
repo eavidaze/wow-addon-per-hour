@@ -22,9 +22,11 @@ Discussing or editing the skill does not invoke the release workflow.
   `docs/curseforge-listing.md`, `README.md`, `pkgmeta.yaml`,
   `scripts/package.ps1` and `.github/workflows/release.yml`.
 - Inspect staged and unstaged changes before editing. Preserve unrelated work
-  and staging choices. Reuse the current suitable working branch. On `main` or a
-  detached HEAD, create a working branch following `AGENTS.md` before committing;
-  do not rename an existing working branch or push release changes directly to main.
+  and staging choices. Confirm the branch relates to the current release scope
+  and its work has not already been merged. Otherwise create a new working branch
+  from the updated remote `main`, following `AGENTS.md` and preserving local work.
+  Reuse only a suitable branch for the same ongoing changes; do not rename an
+  existing working branch or push release changes directly to main.
 - Inspect the changes since the previous published **Forever** release, including
   relevant work on the current branch. Verify actual behavior in code and tests;
   commit subjects alone are not evidence that a feature exists.
@@ -144,6 +146,15 @@ Discussing or editing the skill does not invoke the release workflow.
   external blocker remains, state the exact completed and pending steps rather
   than replacing the workflow with a long manual command list.
 
+## Return to main
+
+- After verifying the PR, retain its URL/number, head branch and reviewed SHA,
+  then follow **Local checkout after the workflow** in `docs/releasing.md` to
+  leave the invoking checkout on the updated `main` without losing local work.
+- When invoked through `$per-hour-release`, defer this checkout step until
+  publication finishes. Continue with the saved PR identity rather than infer
+  the candidate from whichever branch is checked out later.
+
 ## Report the result
 
 - Return the PR URL/number, committed version, future tag/title `v<base-version>`,
@@ -151,6 +162,8 @@ Discussing or editing the skill does not invoke the release workflow.
   `docs/curseforge-listing.md` was updated or reviewed without changes; distinguish
   this local review from updating the CurseForge website. Keep simulation and
   in-game validation distinct, and describe any unresolved external blocker.
+- For standalone preparation, confirm the final local branch and its update to
+  remote `main`, or describe the specific checkout blocker.
 - Do not include commands for the user to run unless they explicitly request a
   manual walkthrough. In that mode, show add and commit directly; diff inspection
   is optional and uses `git --no-pager diff --cached`. Put commands on separate
