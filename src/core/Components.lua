@@ -20,6 +20,17 @@ local TITLE_STYLES = {
     default = { font = "GameFontNormalLarge", headerHeight = 56 },
 }
 
+local function CreatePanelBrand(frame)
+    frame.BrandText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    frame.BrandText:SetText("powered by Per Hour")
+    frame.BrandText:SetTextColor(0.6, 0.6, 0.6)
+    frame.BrandText:SetPoint("BOTTOMRIGHT", frame.Border.Bg, "TOPRIGHT", -FOOTER_PADDING - 12, -21)
+    frame.BrandText:SetJustifyH("RIGHT")
+    frame.BrandText:SetWordWrap(false)
+    local brandFont, brandSize, brandFlags = frame.BrandText:GetFont()
+    if brandFont then frame.BrandText:SetFont(brandFont, math.min(brandSize, 9), brandFlags) end
+end
+
 local function CreatePanelTitle(frame, settings, style)
     local small = settings.titleSize == "small"
     if small then
@@ -32,16 +43,6 @@ local function CreatePanelTitle(frame, settings, style)
         frame.TitleText:SetWordWrap(false)
         frame.TitleText:SetTextColor(unpack(Theme.gold.subtleText))
         return
-    end
-    do
-        frame.BrandText = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-        frame.BrandText:SetText("powered by Per Hour")
-        frame.BrandText:SetTextColor(0.6, 0.6, 0.6)
-        frame.BrandText:SetPoint("BOTTOMRIGHT", frame.Border.Bg, "TOPRIGHT", -FOOTER_PADDING - 12, -21)
-        frame.BrandText:SetJustifyH("RIGHT")
-        frame.BrandText:SetWordWrap(false)
-        local brandFont, brandSize, brandFlags = frame.BrandText:GetFont()
-        if brandFont then frame.BrandText:SetFont(brandFont, math.min(brandSize, 9), brandFlags) end
     end
     if settings.titleBox then
         -- Reuse Forever's Game Menu header, including its native corner artwork.
@@ -137,7 +138,8 @@ function Components:CreatePanel(parent, settings)
     frame:SetFlattensRenderLayers(true)
     local footerSize = settings.footerSize or 28
     -- The native box extends 28 px below the panel top; leave 12 px before content.
-    local headerHeight = settings.titleSize == "small" and titleStyle.headerHeight
+    local headerHeight = settings.title == false and 2*CONTENT_PADDING
+        or settings.titleSize == "small" and titleStyle.headerHeight
         or settings.titleBox and 40 or math.max(settings.form and 56 or 0, titleStyle.headerHeight)
     local footerSpacing = CONTENT_PADDING
     if settings.contentSpacing ~= nil then
@@ -162,7 +164,8 @@ function Components:CreatePanel(parent, settings)
     frame.Background:SetAllPoints(frame.Border.Bg)
 
     frame.TitleBox = false
-    CreatePanelTitle(frame, settings, titleStyle)
+    if settings.titleSize ~= "small" and settings.brand ~= false then CreatePanelBrand(frame) end
+    if settings.title ~= false then CreatePanelTitle(frame, settings, titleStyle) end
 
     frame.CloseButton = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
     frame.CloseButton:SetSize(24, 24)
@@ -408,6 +411,13 @@ function Components:CreateCircularIcon(frame, settings)
     mask:SetTexture(style.maskTexture, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     mask:SetAllPoints(maskedTexture)
     maskedTexture:AddMaskTexture(mask)
+    if settings.disabledOverlay then
+        frame.DisabledOverlay = frame:CreateTexture(nil, "ARTWORK", nil, 1)
+        frame.DisabledOverlay:SetAllPoints(frame.Icon)
+        frame.DisabledOverlay:SetColorTexture(0, 0, 0, 0.55)
+        frame.DisabledOverlay:AddMaskTexture(mask)
+        frame.DisabledOverlay:Hide()
+    end
     frame.Border = frame:CreateTexture(nil, "OVERLAY")
     frame.Border:SetTexture(style.borderTexture)
     frame.Border:SetVertexColor(unpack(Theme.gold.ringTint))

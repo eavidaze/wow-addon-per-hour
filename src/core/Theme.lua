@@ -18,7 +18,11 @@ local Theme = {
     tabContentBackground = { 0, 0, 0, 0.45 },
     circularBackground = { 0.08, 0.08, 0.08, 1 },
     toggle = { on = GREEN_TEXT, off = GRAY_TEXT },
-    icons = { menu = "Interface\\Icons\\INV_Scroll_03", sessionDetails = "Interface\\Icons\\INV_Misc_Note_06" },
+    icons = {
+        menu = "Interface\\Icons\\INV_Scroll_03", sessionDetails = "Interface\\Icons\\INV_Misc_Note_06",
+        sessionFinish = "Interface\\Icons\\Inv_enchant_formulagood_01",
+        sessionDiscard = "Interface\\Icons\\Inv_misc_bandage_07",
+    },
     trackerStatus = { idle = GRAY_TEXT, running = GREEN_TEXT, paused = YELLOW_TEXT },
     speedometer = {
         needle = { 0.72, 0.12, 0.10 }, shadow = { 0, 0, 0, 0.45 },

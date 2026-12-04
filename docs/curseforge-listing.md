@@ -19,7 +19,7 @@ estimated net gold** in one dashboard.
 
 #### Your progress at a glance
 
-- **One session:** Start, Pause and Resume all metrics together. Finish saves the result in History with recorded prices frozen.
+- **One session:** Start, Pause and Resume all metrics together. Finish saves the result in History with recorded prices frozen; Discard & Reset clears the current session without saving.
 - **Your layout:** Full, Extended or Focused; reorder metrics, choose /h or /m, and move or hide the dashboard.
 - **Milestones:** independently show estimates for your next level and reputation standing, plus an XP gauge with ten scales.
 - **Reputation by faction:** change the watched faction during a session. Each faction keeps its totals, tracked time and rates.
@@ -32,9 +32,11 @@ estimated net gold** in one dashboard.
 
 1. Left-click the minimap clock to show the dashboard and press **Start**.
 2. Right-click the clock, or type `/perhour`, for **Settings**.
-3. Use **Sessions > Current Session**, or click a readout, to review the current session.
-4. Choose **Finish Session** in Sessions or the current Session window, keep or edit the suggested title, and confirm to save the result. Open **History** to
-   rename, delete or compare saved sessions.
+3. Use **Current Session** on the dashboard, or click a readout, to review the current session.
+4. Choose **Finish & Save** on the dashboard or **Finish Session** in the current
+   Session window, keep or edit the suggested title, and confirm to save the result.
+   Use **Discard & Reset** to discard the current session instead. Open **History**
+   directly from the dashboard to rename, delete or compare saved sessions.
 5. In **Income** or **Expenses**, uncheck an item to exclude every occurrence of
    its type in that session and direction. Ignored rows stay visible; check again
    to restore them. New occurrences in an open session follow the same choice.
@@ -47,6 +49,12 @@ Closing the dashboard keeps capture running. Pause excludes time and gains until
 Resume. Normal logout/login restores the session paused; a verified `/reload`
 restores its previous state. Offline and loading time are excluded. Uncertain
 continuity requires review before Resume, with partial coverage indicated.
+
+New session names use the starting area and a counter, such as `Elwynn Forest - 1`.
+The counter starts at 1 per character and advances only when saving the complete
+unchanged suggestion. Custom names, discarded sessions and later renames leave it
+unchanged. Start and finish dates remain available separately; existing names are
+preserved without a new migration.
 
 Gold includes looted money, quest rewards and collected items, subtracting
 consumables, quest-delivered items, personal repairs and paid flights. Item prices

@@ -13,20 +13,37 @@ local function DialogText(parent)
     text:SetJustifyH("CENTER"); text:SetJustifyV("MIDDLE")
     return text
 end
-local function CreateDialog(name,title,message,actions,withName)
-    local dialog=Components:CreatePanel(UIParent,{name=name,title=title,titleBox=true,width=480,height=240,
+local function LayoutNameDialog(dialog)
+    local height=dialog.Error:IsShown() and 96 or 64
+    dialog.Body:SetHeight(height)
+    dialog:SetHeight(dialog.ContentInsets.top+dialog.ContentInsets.bottom+height)
+end
+local function SetDialogMessage(dialog,message)
+    dialog.Message:SetText(message)
+    if dialog.NameInput then
+        LayoutNameDialog(dialog)
+    else
+        local height=dialog.Message:GetStringHeight()
+        dialog.Body:SetHeight(height)
+        local insets=dialog.ContentInsets
+        dialog:SetHeight(math.max(128,height+insets.top+insets.bottom+24))
+    end
+end
+local function CreateDialog(name,message,actions,withName)
+    local dialog=Components:CreatePanel(UIParent,{name=name,title="Confirm",titleBox=true,brand=false,width=360,height=withName and 148 or 128,
         draggable=true,actions=actions})
     dialog:SetFrameStrata("FULLSCREEN_DIALOG"); dialog:SetPoint("CENTER",UIParent,"CENTER",0,0)
-    dialog.Message=DialogText(dialog.Content)
-    dialog.Message:SetText(message)
+    local body=CreateFrame("Frame",nil,dialog.Content)
+    dialog.Body=body
+    body:SetSize(withName and 316 or 330,withName and 64 or 16)
+    dialog.Message=DialogText(body)
+    dialog.NameInput=false
     if withName then
-        local body=CreateFrame("Frame",nil,dialog.Content)
-        body:SetSize(414,124); body:SetPoint("CENTER")
         dialog.Message:SetPoint("TOPLEFT",body,"TOPLEFT",0,0)
-        dialog.Message:SetPoint("TOPRIGHT",body,"TOPRIGHT",0,0); dialog.Message:SetHeight(44)
+        dialog.Message:SetPoint("TOPRIGHT",body,"TOPRIGHT",0,0); dialog.Message:SetHeight(24)
         local input=CreateFrame("EditBox",nil,body,"InputBoxTemplate")
         dialog.NameInput=input
-        input:SetSize(400,32); input:SetPoint("TOP",body,"TOP",0,-56)
+        input:SetSize(300,32); input:SetPoint("TOP",body,"TOP",0,-32)
         input:SetAutoFocus(false); input:SetMaxLetters(80)
         input:SetFontObject("GameFontHighlight")
         local font,_,flags=input:GetFont()
@@ -34,25 +51,29 @@ local function CreateDialog(name,title,message,actions,withName)
         input:SetScript("OnEscapePressed",function() dialog:Hide() end)
         dialog.Error=Text(body,"GameFontHighlightSmall")
         dialog.Error:SetJustifyH("CENTER"); dialog.Error:SetTextColor(unpack(PerHour.Theme.red.text))
-        dialog.Error:SetPoint("TOPLEFT",body,"TOPLEFT",0,-96)
-        dialog.Error:SetPoint("TOPRIGHT",body,"TOPRIGHT",0,-96); dialog.Error:SetHeight(28)
+        dialog.Error:SetPoint("TOPLEFT",body,"TOPLEFT",0,-68)
+        dialog.Error:SetPoint("TOPRIGHT",body,"TOPRIGHT",0,-68); dialog.Error:SetHeight(28)
         dialog.Error:SetText("Enter a session title (1–80 characters).")
         dialog.Error:Hide()
-        input:SetScript("OnTextChanged",function() dialog.Error:Hide() end)
+        input:SetScript("OnTextChanged",function() dialog.Error:Hide(); LayoutNameDialog(dialog) end)
         dialog:HookScript("OnHide",function() input:ClearFocus() end)
     else
-        dialog.Message:SetAllPoints(dialog.Content)
+        dialog.Message:SetAllPoints(body)
+        dialog.Message:SetWidth(body:GetWidth())
     end
+    dialog:SetContent(body)
+    SetDialogMessage(dialog,message)
     if UISpecialFrames then table.insert(UISpecialFrames,name) end
     return dialog
 end
 local function ShowNameDialog(dialog,name)
     dialog.NameInput:SetText(name); dialog.Error:Hide()
+    LayoutNameDialog(dialog)
     dialog:Show(); dialog:Raise(); dialog.NameInput:SetFocus(); dialog.NameInput:HighlightText()
 end
 local function DialogName(dialog)
     local name=Store.ValidName(dialog.NameInput:GetText())
-    if not name then dialog.Error:Show(); dialog.NameInput:SetFocus() end
+    if not name then dialog.Error:Show(); LayoutNameDialog(dialog); dialog.NameInput:SetFocus() end
     return name
 end
 function Panels:CreateWindow(name,title,options)
@@ -106,7 +127,7 @@ function Panels:RefreshHistory()
     for _,record in ipairs(self:HistoryRecords()) do
         rows[#rows+1]={kind="history",id=record.id,record=record}
     end
-    if #rows == 1 then rows[#rows+1]={label="No saved sessions",left="Use Start, then Sessions > Finish Session."} end
+    if #rows == 1 then rows[#rows+1]={label="No saved sessions",left="Use Start, then Finish & Save."} end
     self:SetRows(self.History,rows,self.Character)
     self.History.Context:SetText("Select two sessions to compare. Each session keeps its own measurement period.")
     self:RefreshSelection()
@@ -168,8 +189,18 @@ function Panels:SetGoldIncluded(recordID,itemID,direction,included)
 end
 function Panels:SessionFinished(record)
     if self.FinishTarget == record.id and self.FinishDialog then self.FinishDialog:Hide() end
+    if self.DiscardTarget == record.id and self.DiscardDialog then self.DiscardDialog:Hide() end
     if self.CurrentDetails and self.DetailID == record.id then
         self.CurrentDetails,self.Record = false,record
+    end
+end
+function Panels:SessionDiscarded(id)
+    if self.FinishTarget == id and self.FinishDialog then self.FinishDialog:Hide() end
+    if self.DiscardTarget == id and self.DiscardDialog then self.DiscardDialog:Hide() end
+    if self.RenameCurrent and self.RenameTarget and self.RenameTarget.id == id and self.RenameDialog then self.RenameDialog:Hide() end
+    if self.CurrentDetails and self.DetailID == id then
+        self.Details:Hide()
+        self.Record, self.CurrentDetails, self.DetailID = nil, false, nil
     end
 end
 function Panels:ShowDetails(record,current)
@@ -225,7 +256,7 @@ function Panels:ShowRename(record,current)
     if not self:Exists(record,current) then return end
     self.RenameTarget,self.RenameCurrent=record,current
     if not self.RenameDialog then
-        local dialog=CreateDialog("PerHourRename","Rename Session","Choose a title for this session.",{
+        local dialog=CreateDialog("PerHourRename","Choose a title for this session.",{
                 {key="save",text="Save Name",onClick=function() self:SaveName() end},
                 {key="cancel",text="Cancel",onClick=function(panel) panel:Hide() end},
             },true)
@@ -248,7 +279,7 @@ function Panels:ShowDelete(record)
     if not self:Exists(record,false) then return end
     self.DeleteTarget=record
     if not self.DeleteDialog then
-        self.DeleteDialog=CreateDialog("PerHourDelete","Delete Session","",{
+        self.DeleteDialog=CreateDialog("PerHourDelete","",{
                 {key="delete",text="Delete Session",onClick=function()
                     local target=self.DeleteTarget
                     for _,owner in ipairs(Store:GetCharacters()) do if Store:Delete(target,owner.value) then break end end
@@ -258,13 +289,13 @@ function Panels:ShowDelete(record)
             })
         self.DeleteText=self.DeleteDialog.Message
     end
-    self.DeleteText:SetText("Permanently delete this session from History?\n\n"..Format:Title(record))
+    SetDialogMessage(self.DeleteDialog,"Permanently delete this session from History?\n\n"..Format:Title(record))
     self.DeleteDialog:Show(); self.DeleteDialog:Raise()
 end
 function Panels:ShowFinish(record)
     if not self:Exists(record,true) then return end
     if not self.FinishDialog then
-        self.FinishDialog=CreateDialog("PerHourFinish","Finish Session","Choose a title and save this session to History.",{
+        self.FinishDialog=CreateDialog("PerHourFinish","Save this session?",{
                 {key="finish",text="Finish Session",onClick=function() self:FinishWithName() end},
                 {key="cancel",text="Cancel",onClick=function(panel) panel:Hide() end},
             },true)
@@ -279,9 +310,27 @@ end
 function Panels:FinishWithName()
     local target,current=self.FinishTarget,PerHour.Session.Current
     if not current or current.id ~= target then self.FinishDialog:Hide(); return end
+    local useSuggestedName=self.FinishDialog.NameInput:GetText() == Store:SuggestedName(current.map)
     local name=DialogName(self.FinishDialog)
     if not name then return end
-    if PerHour.Session:Rename(name) then PerHour.Session:Finish(target) end
+    if PerHour.Session:Rename(name) then PerHour.Session:Finish(target,useSuggestedName) end
+end
+function Panels:ShowDiscard(record)
+    if not self:Exists(record,true) then return end
+    if not self.DiscardDialog then
+        self.DiscardDialog=CreateDialog("PerHourDiscard","",{
+                {key="discard",text="Discard & Reset",onClick=function()
+                    local target=self.DiscardTarget
+                    if target then PerHour.Session:Discard(target) end
+                    self.DiscardDialog:Hide()
+                end},
+                {key="cancel",text="Cancel",onClick=function(panel) panel:Hide() end},
+            })
+        self.DiscardDialog:HookScript("OnHide",function() self.DiscardTarget=nil end)
+    end
+    self.DiscardTarget=record.id
+    SetDialogMessage(self.DiscardDialog,"Discard this session?")
+    self.DiscardDialog:Show(); self.DiscardDialog:Raise()
 end
 function Panels:Invalidate()
     if self.RefreshScheduled then return end

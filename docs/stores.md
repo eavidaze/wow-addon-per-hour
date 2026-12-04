@@ -6,7 +6,7 @@ pre-revamp tracker sessions or settings.
 | SavedVariable | Scope | Contents |
 | --- | --- | --- |
 | PerHourRevampSettings | Character | Version 1 display preferences, order, visibility, position, minimap angle. |
-| PerHourRevampSession | Character | Version 2 current checkpoint, sequence and recoverable invalid data. |
+| PerHourRevampSession | Character | Version 2 current checkpoint, ID sequence, next session number and recoverable invalid data. |
 | PerHourRevampHistory | Account | Version 2 character directory and independently retained archived sessions. |
 
 Only SettingsStore.lua and SessionStore.lua access these globals. Account history
@@ -102,6 +102,21 @@ this in that release's notes. No deadline or automatic timed deletion is used.
 Names are independent from IDs. Duplicate names are valid, Rename trims outer
 whitespace and accepts up to 80 UTF-8 characters, and renaming never changes
 retention order. Delete removes only the selected stored record after confirmation.
+
+New titles use `<starting area> - <number>`. `nextSessionNumber` is a character-scoped
+counter in PerHourRevampSession; an absent value means 1. Start only reads it.
+Archiving increments the counter only when the saved title exactly matches the
+suggestion for the starting area and current counter. In that case it stores
+`number` on the record and persists its successor as the next counter.
+The Finish dialog compares the complete input before trimming; even added outer
+whitespace does not consume the suggestion counter.
+Any custom title, including a changed numeric suffix, leaves the counter unchanged
+and does not assign `number`. Discard, canceled confirmation, post-save Rename
+and Delete do not change it.
+Duplicate numbers are allowed; no history scan searches for unused numbers.
+The existing ID sequence remains independent and can advance on discarded sessions.
+Existing records and current titles are not rewritten or backfilled, and the store
+version is unchanged. `startedAt` and `finishedAt` remain independent timestamps.
 
 ## Unreadable data
 

@@ -8,52 +8,46 @@ return function(t,fresh)
         equal(button:GetWidth(),96,"normal footer actions use the same minimum width")
         equal(button:GetHeight(),28,"normal footer actions use the same height")
     end
-    equal(dashboard.Frame.Actions.sessions.Icon.texture,"Interface\\Icons\\INV_Scroll_03","tracker Sessions inherits the shared menu icon")
+    local actions=dashboard.Frame.Actions
+    equal(actions.history.Icon.texture,"Interface\\Icons\\INV_Scroll_03","History preserves the old Sessions icon")
+    equal(actions.current.Icon.texture,"Interface\\Icons\\INV_Misc_Note_06","Current Session shares the history row icon")
+    equal(actions.finish.Icon.texture,"Interface\\Icons\\Inv_enchant_formulagood_01","Finish uses the chosen formula icon")
+    equal(actions.discard.Icon.texture,"Interface\\Icons\\Inv_misc_bandage_07","Discard uses the chosen bandage icon")
+    equal(actions.sessions,nil,"the tracker no longer has a Sessions dropdown")
+    equal(actions.settings,nil,"Settings no longer occupies the tracker footer")
+    equal(actions.primary:GetWidth(),96,"normal button defaults preserve the fixed session action width")
+    local previous
+    for _,key in ipairs({"history","current","primary","finish","discard"}) do
+        local button=actions[key]
+        local offset=select(4,button:GetPoint())
+        if previous then equal(offset > previous,true,"the five controls retain their requested order") end
+        previous=offset
+        equal(button:IsShown(),true,"session controls keep stable visible positions")
+    end
+    equal(select(4,actions.primary:GetPoint())+actions.primary:GetWidth()/2,dashboard.Frame.ActionBar:GetWidth()/2,
+        "the primary control stays centered between two icons on each side")
     equal(panels.Details.Actions.announce.Icon.texture,"Interface\\Icons\\INV_Scroll_03","Details Announce inherits the shared menu icon")
-    equal(dashboard.Frame.Actions.settings.Icon.texture,"Interface\\Icons\\Trade_Engineering","direct Settings action retains its own icon")
-    equal(dashboard.Frame.Actions.primary:GetWidth(),96,"normal button defaults preserve the fixed session action width")
     panels.Details.ActionBar.scripts.OnSizeChanged(panels.Details.ActionBar,900)
     equal(panels.Details.SessionFrames[1].Body.Rename:GetWidth(),72,"inline Rename uses the shared enlarged width")
     equal(panels.Details.SessionFrames[1].Body.Rename:GetHeight(),24,"inline Rename uses the shared enlarged height")
     equal(panels.Details.Actions.rename,nil,"Details does not duplicate Rename in the footer")
-    local menu=dashboard.Frame.Actions.sessions
-    menu:SetMenuOpen(true)
-    local items=menu.menuDescription.items
-    equal(#items,4,"the active Sessions menu has three actions and one divider")
-    equal(items[1].text,"History","History remains the first session menu action")
-    equal(items[2].text,"Current Session","the live-session action has an explicit name")
-    equal(items[3].kind,"divider","Finish is separated from consultation actions")
-    local finishButton=dashboard.FinishMenuButton
-    equal(items[4].data,"Finish Session","Finish stays at the end of the dropdown")
-    equal(items[4].frame.kind,"Frame","the menu pools only the action's container")
-    equal(finishButton.template,"SharedGoldRedButtonSmallTemplate","menu Finish uses the same normal button component as panel actions")
-    equal(finishButton:GetParent(),items[4].frame,"the normal button is placed inside the menu container")
-    equal(finishButton:GetFontString():GetText(),"Finish Session","the normal panel button owns its visible label")
-    equal(items[4].height,panels.Details.Actions.finish:GetHeight(),"menu Finish shares the footer button's height")
-    finishButton:Click()
-    equal(menu:IsMenuOpen(),false,"picking the embedded Finish button closes the dropdown")
-    equal(finishButton:IsShown(),false,"closing the menu hides the embedded button")
-    equal(finishButton:GetParent(),dashboard.Frame,"closing the menu returns the button to its persistent owner")
-    equal(panels.FinishDialog:IsShown(),true,"the embedded Finish button opens the shared confirmation")
-    equal(PerHour.Session.Current ~= nil,true,"the embedded button still requires confirmation")
+    panels.History:Hide(); actions.history:Click()
+    equal(panels.History:IsShown(),true,"History opens directly from the tracker")
+    panels.Details:Hide(); actions.current:Click()
+    equal(panels.Details:IsShown(),true,"Current Session opens the existing Details window directly")
+    equal(panels.CurrentDetails,true,"Current Session targets the live session")
+    actions.finish:Click()
+    equal(panels.FinishDialog:IsShown(),true,"Finish opens the shared confirmation directly")
+    equal(PerHour.Session.Current ~= nil,true,"the direct Finish button still requires confirmation")
     panels.FinishDialog.Actions.cancel:Click()
     panels.Details.Actions.finish:Click()
     equal(panels.FinishDialog:IsShown(),true,"the retained footer button reopens the same confirmation")
     panels.FinishDialog.Actions.cancel:Click()
-    menu:SetMenuOpen(true)
-    equal(dashboard.FinishMenuButton,finishButton,"reopening Sessions reuses the same normal panel button")
-    equal(finishButton:IsShown(),true,"reopening Sessions shows the normal button again")
-    equal(finishButton:GetParent(),menu.menuDescription.items[4].frame,"reopening Sessions places the button in the new menu container")
-    equal(finishButton:GetFontString():GetText(),"Finish Session","reopening Sessions preserves the visible button label")
-    panels.Details:Hide(); items[2].callback()
-    equal(panels.Details:IsShown(),true,"Current Session opens the existing Details window")
-    equal(panels.CurrentDetails,true,"Current Session targets the live session")
-    menu:SetMenuOpen(false)
-
-    t.finish(); panels:RefreshHistory()
-    menu:SetMenuOpen(true)
-    equal(#menu.menuDescription.items,1,"without a live session the menu omits current actions and their divider")
-    menu:SetMenuOpen(false)
+    t.finish(); t.tick(0); panels:RefreshHistory()
+    for _,key in ipairs({"current","finish","discard"}) do
+        equal(actions[key].enabled,false,"current-session actions are disabled after Finish")
+        equal(actions[key]:IsShown(),true,"disabled actions keep their layout slots")
+    end
     local row
     panels.History.ScrollBox:ForEachFrame(function(frame) if frame.Data.kind == "history" then row=frame.Body end end)
     equal(row.Rename:GetWidth(),72,"list Rename has more horizontal padding between its neighboring icons")

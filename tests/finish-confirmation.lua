@@ -14,11 +14,13 @@ return function(t,fresh)
     equal(dialog:IsShown(),true,"the footer opens a confirmation")
     equal(dialog:GetFrameStrata(),"FULLSCREEN_DIALOG","Finish uses the same higher layer as Delete")
     equal(dialog:IsToplevel(),true,"Finish retains native dialog stacking")
+    equal(dialog.TitleText:GetText(),"Confirm","Finish uses the shared short confirmation title")
+    equal(rawget(dialog,"BrandText"),nil,"Finish omits branding to keep its compact header clear")
     equal(panels.FinishTarget,current.id,"confirmation identifies the exact current session")
     equal(session.Current,current,"opening confirmation does not finish the session")
     equal(#store:GetHistory(),0,"opening confirmation does not archive anything")
     local suggested=current.name
-    equal(panels.FinishNameInput:GetText(),suggested,"Finish prefills the existing area/date/time suggestion")
+    equal(panels.FinishNameInput:GetText(),suggested,"Finish prefills the existing area/counter suggestion")
     panels.FinishNameInput:SetText("Discard this draft")
     t.tick(5)
     equal(session.Current.duration,65,"a running session continues while confirmation is open")
@@ -39,18 +41,12 @@ return function(t,fresh)
 
     session:Pause(); panels:RefreshDetails()
     equal(details.Actions.finish:IsShown(),true,"paused Details also shows Finish")
-    local menu=PerHour.Dashboard.Frame.Actions.sessions
-    menu:SetMenuOpen(true)
-    local finish
-    for _,item in ipairs(menu.menuDescription.items) do if item.data == "Finish Session" then finish=item end end
-    assert(finish,"the Sessions menu must offer Finish Session")
-    finish.callback()
-    equal(panels.FinishDialog,dialog,"the menu and footer reuse one confirmation")
-    equal(dialog:IsShown(),true,"the menu also requires confirmation")
-    equal(#store:GetHistory(),0,"the menu never finishes immediately")
+    PerHour.Dashboard.Frame.Actions.finish:Click()
+    equal(panels.FinishDialog,dialog,"the tracker and footer reuse one confirmation")
+    equal(dialog:IsShown(),true,"the tracker also requires confirmation")
+    equal(#store:GetHistory(),0,"the tracker never finishes immediately")
     dialog.Actions.cancel:Click()
     equal(session.Current.paused,true,"Cancel preserves the paused state")
-    menu:SetMenuOpen(false)
 
     -- The public lifecycle method itself requires confirmation, covering every caller.
     session:Finish()
