@@ -1,6 +1,5 @@
 local Components, Settings = PerHour.Components, PerHour.Stores.Settings
 local Panel = {}
-local POSITION_LABELS = {"Primary","Secondary","Tertiary upper","Tertiary lower"}
 PerHour.SettingsPanel = Panel
 function Panel:RefreshReputation(rebuild)
     if not self.ReputationField or self.ReadingFactions then return end
@@ -15,8 +14,7 @@ function Panel:RefreshReputation(rebuild)
     self.ReadingFactions = false
 end
 function Panel:Apply()
-    self:Refresh()
-    PerHour.Dashboard:RefreshDisplays()
+    PerHour.Metrics:RefreshViews(true)
 end
 function Panel:RequestRefresh()
     if self.RefreshScheduled then return end
@@ -40,7 +38,7 @@ function Panel:Swap(firstName, secondName)
     end
     if first and second then Settings:Swap(first,second); self:Apply() end
 end
-function Panel:Refresh()
+function Panel:Refresh(state)
     if not self.Frame or self.Refreshing then return end
     self.Refreshing = true
     self.PanelType:SetValue(Settings:Get("panelType"),true)
@@ -52,16 +50,17 @@ function Panel:Refresh()
     self.Gauge:SetValue(Settings:GetSpeedometerEnabled(),true)
     self.Scale:SetValue(Settings:GetSpeedometerLevel(),true)
     self.Scale:SetShown(Settings:GetSpeedometerEnabled())
-    local order,capped = PerHour.Dashboard:GetConfiguredOrder()
-    self.ExperienceGroup:SetShown(not capped)
+    state = state or PerHour.Metrics:GetState()
+    local order = state.order
+    self.ExperienceGroup:SetShown(state.enabled.Experience)
     local options = {}
     for _, name in ipairs(order) do options[#options+1] = {value=name,label=name} end
     for index,field in ipairs(self.Positions) do
         field:SetShown(order[index] ~= nil)
+        field.Metric=order[index]
         if order[index] then
-            field.Label:SetText(index == 3 and capped and "Tertiary"
-                or POSITION_LABELS[index])
-            field.Metric=order[index]; field:SetOptions(options,order[index])
+            field.Label:SetText(state.positions[index].label)
+            field:SetOptions(options,order[index])
         end
     end
     self:RefreshReputation()
@@ -92,11 +91,10 @@ function Panel:Show()
         frame:AddField(general)
         local metrics = self:CreateSection("Metrics Order")
         self.Positions = {}
-        for index,label in ipairs(POSITION_LABELS) do
+        for index in ipairs(PerHour.MetricOrder) do
             local field
-            field = metrics:AddField({type="select",label=label,value=Settings:GetOrder()[index],
-                options={{value="Experience",label="Experience"},{value="Gold",label="Gold"},
-                    {value="Honor",label="Honor"},{value="Reputation",label="Reputation"}},
+            field = metrics:AddField({type="select",label=PerHour.Metrics:GetPositionLabel(index,#PerHour.MetricOrder),
+                value=Settings:GetOrder()[index],options={},
                 onChanged=function(value) self:Swap(field.Metric,value) end})
             self.Positions[index] = field
         end
@@ -130,19 +128,12 @@ function Panel:Show()
         self.ReputationField = reputation:AddField({type="select",label="Tracked faction",value=0,
             options=self.ReputationOptions,maxMenuHeight=300,onChanged=function(value)
                 if value == 0 then C_Reputation.SetWatchedFactionByIndex(0) else C_Reputation.SetWatchedFactionByID(value) end
-                self:RefreshReputation(); PerHour.Dashboard:RequestRefresh()
+                PerHour.Metrics:RequestRefresh(true)
             end})
         self.ReputationEstimates = reputation:AddField({type="checkbox",label="Show estimates",
             value=Settings:GetEstimatesEnabled("Reputation"),
             onChanged=function(value) Settings:SetEstimatesEnabled("Reputation",value); self:Apply() end})
         frame:AddField(reputation)
-        frame:RegisterEvent("UPDATE_FACTION")
-        frame:RegisterEvent("PLAYER_LEVEL_UP")
-        frame:SetScript("OnEvent",function(_, event)
-            if not frame:IsShown() then return end
-            if event == "UPDATE_FACTION" then self:RefreshReputation()
-            else self:RequestRefresh() end
-        end)
         frame:HookScript("OnShow",function()
             -- Native dropdowns also initialize on show. Refresh once after their
             -- handlers, with final visible dimensions, rather than waiting for a drag.

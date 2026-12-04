@@ -7,6 +7,7 @@ frame:SetScript("OnEvent",function(self,_,name)
     PerHour.Stores.Sessions:Init()
     for _, module in pairs(PerHour.Modules) do module.View = {} end
     PerHour.Session:ResetModules()
+    PerHour.Metrics:Init()
     PerHour.Capture:Init()
     PerHour.Dashboard:Init()
     PerHour.MinimapButton:Init()

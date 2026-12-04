@@ -16,8 +16,7 @@ Module.RegisteredEvents = { "PLAYER_XP_UPDATE" }
 Module.CustomGetEstimateGoal = function()
     local currentLevel = UnitLevel("player")
     if not Utils:IsFiniteNumber(currentLevel) or currentLevel <= 0 then return end
-    local maxLevel = GetMaxPlayerLevel and GetMaxPlayerLevel()
-    if Utils:IsFiniteNumber(maxLevel) and maxLevel > 0 and currentLevel >= maxLevel then
+    if PerHour.Metrics:IsAtMaxLevel(currentLevel) then
         return nil, nil, "Max level reached"
     end
     local currentXp, maxXp = UnitXP("player"), UnitXPMax("player")
@@ -42,8 +41,7 @@ Module.CustomOnUpdate = function(self, elapsed)
 
     -- Loading screens may expose empty or incomplete player progress.
     -- Keep the last valid snapshot so restored XP is not counted again.
-    local maximum = GetMaxPlayerLevel and GetMaxPlayerLevel()
-    local capped = Utils:IsFiniteNumber(maximum) and currentLevel >= maximum
+    local capped = PerHour.Metrics:IsAtMaxLevel(currentLevel)
     if (currentMaxXp <= 0 and not capped) or currentLevel <= 0 or currentXp < 0 then
         Module.State.LastLevel = 0
         return false

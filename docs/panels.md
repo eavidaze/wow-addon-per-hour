@@ -111,8 +111,10 @@ action indicator: gray before Start/after Finish, green while running and yellow
 while paused (including continuity verification).
 Preferred order starts with Experience,
 Gold, Honor and Reputation; max level hides XP and promotes the others without
-overwriting the preference. Reputation is hidden whenever no faction is watched,
-including before Start; an unavailable reputation reading is never shown as zero.
+overwriting the preference. Reputation keeps its position when no faction is
+watched, including before Start, and shows an unavailable reading (— rep/h or
+— rep/m). Full shows all level-appropriate metrics: four below the cap and three
+at the cap. Extended shows the first two and Focused the first one.
 If only one tertiary remains, it is centered vertically beside the primary.
 The primary width scales from the secondary by their height ratio (60:42).
 Secondary and tertiary displays share the same width. The panel fits the visible
@@ -182,8 +184,20 @@ the frame and its text are not scaled. Side stacks use a 10 px vertical gap
 while retaining their centered alignment.
 
 Metric selectors and their arrows swap positions. Metric rows have no drag handles.
+Metrics Order uses the same level-appropriate order as the dashboard. XP retains
+its saved position while hidden at maximum level. Missing readings do not remove
+metrics or shift the other positions. A single tertiary selector is labeled Tertiary.
 The watched-faction selector changes
 the native watched faction. None affects only reputation capture.
+
+`src/model/Metrics.lua` owns level eligibility, ordered positions, layout metric
+counts and live readings. Settings and Dashboard consume the same presentation
+state. Its event handler refreshes views after world entry, level, XP and faction
+changes, even while capture is idle or paused and the dashboard is hidden.
+Capture and settings defaults use the registry in `Model.lua`; capture preserves
+the final XP gain when reaching the cap. Session summaries and comparisons use
+the same registry with recorded start context, preserving historical XP after
+the player levels and omitting XP when both compared sessions started at the cap.
 
 The interface and number formatting use English. Rates use /h and /m. Fixed fonts
 use compact k/M readouts; display text can overflow its slot without ellipsis.
@@ -450,6 +464,9 @@ or SavedVariables writes. Test these on the game client:
    confirm XP leaves positions and others move up without clearing saved order.
    At level 60, verify Experience is absent from selectors and its own section;
    the remaining labels are Primary, Secondary and Tertiary, without upper/lower.
+   With no watched faction, Full must still show Gold, Honor and Reputation,
+   using — rep/h for the latter. Repeat while idle, paused and after hiding and
+   reopening the dashboard; check that level changes update open Settings too.
 6. **Reputation:** A -> B -> A, changes in the native reputation UI, and None.
    Details must combine repeated intervals into one row per faction with correct
    Duration/Rate/Total, current-faction colors and a No faction row for untracked time.

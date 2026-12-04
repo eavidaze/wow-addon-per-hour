@@ -25,7 +25,7 @@ function BaseModule:GetEstimate(module)
         .. (minutes%60 > 0 and (hours > 0 and " " or "") .. minutes%60 .. "m" or "")
 end
 function BaseModule:RefreshDisplayedValues()
-    if PerHour.Dashboard then PerHour.Dashboard:RequestRefresh() end
+    PerHour.Metrics:RequestRefresh()
 end
 function BaseModule:UpdateRates()
     if PerHour.Session and not PerHour.Session.Sampling then PerHour.Session:Touch(); PerHour.Session:UpdateRates() end

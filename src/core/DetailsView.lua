@@ -116,18 +116,16 @@ function View:BuildSessionRows(record,current)
         {key="Started",value=Format:Date(record.startedAt)},
         {key="Duration",value=Format:MeasuredDuration(record.duration)},
     })
-    for _,name in ipairs({"Experience","Honor","Gold"}) do
-        if name ~= "Experience" or self:HasExperience(record) then
-            local rate,total=MetricFields(record,name)
-            Fields(rows,"metric",{rate,total})
-        end
+    for _,name in ipairs(PerHour.Metrics:GetSummaryOrder(record)) do
+        local rate,total=MetricFields(record,name)
+        Fields(rows,"metric",{rate,total})
     end
     Fields(rows,"session",{{key="Visited areas",value=#record.zones > 0 and table.concat(record.zones," • ") or record.map,wide=true}})
     return rows
 end
 
 function View:HasExperience(record)
-    return not record.startAtMaxLevel and record.startLevel < 60
+    return PerHour.Metrics:HasExperience(record)
 end
 
 local function Reputation(rows,record,current)

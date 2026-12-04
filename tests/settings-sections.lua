@@ -78,7 +78,7 @@ return function(t, fresh)
     end
     equal(table.concat(settings:GetOrder(), ","), order, "hiding capped XP does not rewrite the preferred order")
     panel.Positions[3]:SetValue("Gold")
-    equal(PerHour.Dashboard:GetConfiguredOrder()[3], "Gold", "single Tertiary selector still reorders metrics")
+    equal(PerHour.Metrics:GetState().order[3], "Gold", "single Tertiary selector still reorders metrics")
     metrics.Toggle:Click()
     equal(panel.Positions[1]:IsVisible(), false, "Metrics Order can be collapsed independently")
     panel:Apply()
