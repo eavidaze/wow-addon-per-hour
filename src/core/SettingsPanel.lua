@@ -33,6 +33,7 @@ function Panel:Refresh()
     self.Duration:SetValue(Settings:Get("showDuration"),true)
     self.ExperienceEstimates:SetValue(Settings:GetEstimatesEnabled("Experience"),true)
     self.ReputationEstimates:SetValue(Settings:GetEstimatesEnabled("Reputation"),true)
+    self.VendorPricesOnly:SetValue(Settings:GetVendorPricesOnly(),true)
     self.Gauge:SetValue(Settings:GetSpeedometerEnabled(),true)
     self.Scale:SetValue(Settings:GetSpeedometerLevel(),true)
     self.Scale:SetShown(Settings:GetSpeedometerEnabled())
@@ -98,6 +99,12 @@ function Panel:Show()
             value=Settings:GetEstimatesEnabled("Experience"),
             onChanged=function(value) Settings:SetEstimatesEnabled("Experience",value); self:Apply() end})
         frame:AddField(experience)
+        local gold = Components:CreateFormGroup(frame.Content,{title="Gold"})
+        self.VendorPricesOnly = gold:AddField({type="checkbox",label="Use vendor prices only",
+            tooltip="Use vendor sell prices for new item records, ignoring TSM and Auctionator. Recorded prices stay unchanged.",
+            value=Settings:GetVendorPricesOnly(),
+            onChanged=function(value) Settings:SetVendorPricesOnly(value); self:Apply() end})
+        frame:AddField(gold)
         local reputation = Components:CreateFormGroup(frame.Content,{title="Reputation"})
         self.ReputationOptions = {{value=0,label="None"}}
         self.ReputationField = reputation:AddField({type="select",label="Tracked faction",value=0,

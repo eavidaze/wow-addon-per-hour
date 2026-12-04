@@ -66,9 +66,12 @@ preserved without a new migration.
 
 Gold includes looted money, quest rewards and collected items, subtracting
 consumables, quest-delivered items, personal repairs and paid flights. Item prices
-use optional **TSM DBMarket > Auctionator last scan > vendor**, with vendor as the
-minimum. Gray items use vendor value. Quotes remain fixed; expenses reuse
-session-local acquisition values when available. Transfers, mail, purchases and
+use optional **TSM DBMarket > Auctionator last scan > vendor** by default, with
+vendor as the minimum. Enable **Settings > Gold > Use vendor prices only** to
+skip market integrations for new item records immediately, even during a session.
+The character preference preserves earlier prices and recorded history. Gray
+items use vendor value. Quotes remain fixed; expenses reuse session-local
+acquisition values when available. Transfers, mail, purchases and
 vendor-sale receipts are excluded. Gold is estimated farming value.
 
 Finish excludes unresolved Gold values and freezes recorded prices. History

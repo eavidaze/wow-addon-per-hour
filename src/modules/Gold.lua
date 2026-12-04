@@ -1,7 +1,6 @@
 local Module = {
     Name = "Gold", TagName = "gold", ShortName = "g",
     RateDivisor = 10000, RateDecimals = 2,
-    ValuationNote = "Item prices: TSM > Auctionator > Vendor; vendor minimum.",
     UpdateWhilePaused = false,
     RegisteredEvents = {
         "CHAT_MSG_MONEY", "CHAT_MSG_LOOT", "QUEST_TURNED_IN", "QUEST_LOOT_RECEIVED", "PLAYER_MONEY",
@@ -99,7 +98,7 @@ local function ResolveEntry(entry)
         -- Pending M1 entries keep their original vendor policy without rewriting
         -- old history. Only new records opt into optional market providers.
         local pricing = PerHour.Pricing
-        local quote = entry.pricingVersion and pricing:GetQuote(entry.itemID, entry.itemLink)
+        local quote = entry.pricingVersion and pricing:GetQuote(entry.itemID, entry.itemLink, entry.vendorPricesOnly)
             or (not entry.pricingVersion and pricing:GetVendorQuote(entry.itemID, entry.itemLink))
         if not quote then return false end
         entry.unitPrice, entry.pending = quote.unitPrice, nil
@@ -128,6 +127,7 @@ local function Record(source, amount, itemLink, quantity, direction, questID)
         entry.itemID = tonumber(itemLink:match("item:(%d+)"))
         entry.amount, entry.pending = 0, true
         entry.pricingVersion = 1
+        entry.vendorPricesOnly = PerHour.Stores.Settings:GetVendorPricesOnly()
         if entry.direction < 0 then
             state.ValuationLedger:AddExpense(entry)
             state.InventoryLosses[entry.itemID] = math.max(0, (state.InventoryLosses[entry.itemID] or 0) - quantity)
@@ -523,7 +523,8 @@ Module.CustomFormatAnnouncement = function(total, duration, perHour)
 end
 
 Module.CustomGetContext = function()
-    return Module.ValuationNote .. (next(Module.State.PendingPrices) and " Item prices pending." or "")
+    return PerHour.Pricing:GetPolicyNote(PerHour.Stores.Settings:GetVendorPricesOnly()) .. " Recorded prices stay fixed."
+        .. (next(Module.State.PendingPrices) and " Item prices pending." or "")
 end
 
 Module.CustomOnEvent = function(self, event, ...)

@@ -102,7 +102,7 @@ function Ledger:ResolveExpense(entry)
                     part.priceSource, part.priceMetric = origin.priceSource or "vendor", origin.priceMetric
                 end
             else
-                local quote = Pricing:GetQuote(entry.itemID, entry.itemLink)
+                local quote = Pricing:GetQuote(entry.itemID, entry.itemLink, entry.vendorPricesOnly)
                 if quote then Pricing:ApplyQuote(part, quote) else complete = false end
             end
         end
@@ -157,6 +157,7 @@ end
 
 function Pricing:ValidateEntry(entry)
     if entry.pricingVersion ~= 1 then return false end
+    if entry.vendorPricesOnly ~= nil and type(entry.vendorPricesOnly) ~= "boolean" then return false end
     if entry.pending ~= nil and entry.pending ~= true then return false end
     if entry.valuations then
         if entry.direction ~= -1 or (entry.source ~= "consumable" and entry.source ~= "quest_turnin")

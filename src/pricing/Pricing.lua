@@ -17,11 +17,11 @@ function Pricing:GetVendorQuote(itemID, itemLink)
     return self.Providers.Vendor:GetQuote(itemID, itemLink)
 end
 
-function Pricing:GetQuote(itemID, itemLink)
+function Pricing:GetQuote(itemID, itemLink, vendorPricesOnly)
     local vendor = self:GetVendorQuote(itemID, itemLink)
     -- Native metadata establishes both the vendor floor and AH eligibility.
     if not vendor then return end
-    if vendor.marketable then
+    if not vendorPricesOnly and vendor.marketable then
         for _, name in ipairs(PRIORITY) do
             local quote = self.Providers[name]:GetQuote(itemID, itemLink)
             if quote then
@@ -31,6 +31,11 @@ function Pricing:GetQuote(itemID, itemLink)
         end
     end
     return vendor
+end
+
+function Pricing:GetPolicyNote(vendorPricesOnly)
+    return vendorPricesOnly and "New item prices: Vendor only."
+        or "New item prices: TSM > Auctionator > Vendor; vendor minimum."
 end
 
 function Pricing:ApplyQuote(target, quote)

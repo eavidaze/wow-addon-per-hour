@@ -143,6 +143,10 @@ the previous shared estimate preference is not migrated. At maximum level, the
 entire Experience section is hidden and its saved speedometer and estimate
 preferences are preserved. Reputation settings remain available. The XP
 estimate and gauge are hidden while the Reputation estimate remains available.
+The Gold section, between Experience and Reputation, contains **Use vendor prices
+only**. It defaults off, remains available at maximum level and selects native
+vendor valuation for new item records immediately. One session can contain both
+market and vendor quotes; recorded prices stay fixed when the preference changes.
 The gauge occupies the primary display's width. Its labels stay at 10 px while
 only the arc, tick marks and needle geometry resize. Compact artwork uses
 analytic edge coverage baked directly at the final texture resolution, linear
@@ -426,6 +430,10 @@ or SavedVariables writes. Test these on the game client:
 9. **Prices:** vendor only; optional TSM/Auctionator; fixed quotes; pending data
    during pause/reload; Finish unresolved values; response after another Start.
    Frozen history must not change or leak income into the next session.
+   Toggle **Settings > Gold > Use vendor prices only** during a running and paused
+   session; verify new item records use the selection immediately, earlier prices
+   stay fixed and pending records retain their original choice across reload.
+   Check the native tooltip and Gold section at maximum level.
 10. **History:** current and archived Details, long event scrolling, Rename,
     duplicate names, cancel/confirm Delete and Compare. Check native item/quest
     tooltips and complete copper values, including negative totals.

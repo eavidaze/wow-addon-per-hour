@@ -32,7 +32,7 @@ return function(t,fresh)
     local groups=panel.Frame.Fields
     equal(#groups[1].Fields,2,"General contains only panel type and rate")
     equal(groups[3].Fields[#groups[3].Fields],panel.ExperienceEstimates,"Experience ends with Show estimates")
-    equal(groups[4].Fields[#groups[4].Fields],panel.ReputationEstimates,"Reputation ends with Show estimates")
+    equal(groups[5].Fields[#groups[5].Fields],panel.ReputationEstimates,"Reputation ends with Show estimates")
     equal(xpEstimate:IsShown(),false,"XP estimates default off")
     equal(repEstimate:IsShown(),false,"reputation estimates default off")
     panel.ExperienceEstimates:SetValue(true)

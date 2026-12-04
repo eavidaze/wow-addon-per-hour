@@ -160,7 +160,10 @@ function Components:CreateFormField(parent, settings, inline)
     if settings.type == "checkbox" then
         field.Control = CreateFrame("CheckButton", nil, field.ControlArea, "SettingsCheckboxTemplate")
         field.Control:SetPoint("LEFT", field.ControlArea, "LEFT", 0, 0)
-        field.Control:Init(settings.value == true, function() SettingsTooltip:SetText(settings.label) end)
+        field.Control:Init(settings.value == true, function()
+            SettingsTooltip:SetText(settings.label)
+            if settings.tooltip then SettingsTooltip:AddLine(settings.tooltip, 1, 1, 1, true) end
+        end)
         field.Control:RegisterCallback(SettingsCheckboxMixin.Event.OnValueChanged, function(_, value)
             field:SetValue(value)
         end)
