@@ -252,6 +252,12 @@ function Dashboard:RefreshDisplays()
         self.Frame.Actions.primary.Indicator:SetVertexColor(unpack(statusColor))
         self.Frame.Actions.primary:SetEnabled(not PerHour.Session.CheckingPlayed)
         local current = PerHour.Session.Current
+        for _, key in ipairs({"current", "finish", "discard"}) do
+            local button = self.Frame.Actions[key]
+            button:SetEnabled(current ~= nil)
+            button.Icon:SetDesaturated(current == nil)
+            button.DisabledOverlay:SetShown(current == nil)
+        end
         self.Notice:SetText(PerHour.Session.CheckingPlayed and "Verifying saved session…"
             or current and current.needsReview and "Review preserved totals before Resume."
             or PerHour.Session.Issue or "")
@@ -264,41 +270,15 @@ function Dashboard:Init()
         contentSpacing=4,
         draggable=true,onClose=function() Settings:Set("shown",false) end,
         actions={
-            {key="settings",type="icon",texture="Interface\\Icons\\Trade_Engineering",tooltip=function() return "Settings" end,
-                onClick=function() PerHour.SettingsPanel:Show() end},
+            {key="history",type="icon",texture=PerHour.Theme.icons.menu,tooltip=function() return "History" end,
+                onClick=function() PerHour.SessionPanels:ShowHistory() end},
+            {key="current",type="icon",disabledOverlay=true,texture=PerHour.Theme.icons.sessionDetails,tooltip=function() return "Current Session" end,
+                onClick=function() PerHour.SessionPanels:ShowCurrent() end},
             {key="primary",type="status",text="Start",width=96,onClick=function() PerHour.Session:Toggle() end},
-            {key="sessions",tooltip=function() return "Sessions" end,
-                menu=function(_,root)
-                    root:CreateButton("History",function() PerHour.SessionPanels:ShowHistory() end)
-                    if PerHour.Session.Current then
-                        root:CreateButton("Current Session",function() PerHour.SessionPanels:ShowCurrent() end)
-                        root:CreateDivider()
-                        local finish=root:CreateFrame()
-                        finish:SetData("Finish Session")
-                        finish:AddInitializer(function(container,description)
-                            -- Keep the normal panel action outside the menu's frame pool.
-                            -- Only its temporary container is reset/recycled by the menu.
-                            if not self.FinishMenuButton then
-                                self.FinishMenuButton=Components:CreateButton(self.Frame,"Finish Session")
-                            end
-                            local button=self.FinishMenuButton
-                            button:SetParent(container)
-                            button:ClearAllPoints(); button:SetPoint("CENTER",container,"CENTER",0,0)
-                            button:SetScript("OnClick",function(_,buttonName)
-                                description:Pick(MenuInputContext.MouseButton,buttonName)
-                            end)
-                            container:SetScript("OnHide",function()
-                                button:Hide(); button:SetParent(self.Frame)
-                            end)
-                            button:Show()
-                            return button:GetWidth(),button:GetHeight()
-                        end)
-                        finish:SetResponder(function()
-                            PerHour.Session:Finish()
-                            return MenuResponse.CloseAll
-                        end)
-                    end
-                end},
+            {key="finish",type="icon",disabledOverlay=true,texture=PerHour.Theme.icons.sessionFinish,tooltip=function() return "Finish & Save" end,
+                onClick=function() PerHour.Session:Finish() end},
+            {key="discard",type="icon",disabledOverlay=true,texture=PerHour.Theme.icons.sessionDiscard,tooltip=function() return "Discard & Reset" end,
+                onClick=function() PerHour.Session:Discard() end},
         },
     })
     self.Frame = frame

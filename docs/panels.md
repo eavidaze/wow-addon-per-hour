@@ -19,8 +19,8 @@ horizontal text padding. Footer groups are centered; Compare does not
 stretch to the panel width. Longer labels grow to fit. History and Details share
 Components:CreateRenameButton, using the same 72 x 24 px size. Details reserves
 the button's measured width before wrapping its session name. Icon actions with dropdown menus share INV_Scroll_03
-through Theme.icons.menu, including tracker Sessions and Details Announce. The
-direct session-view action retains INV_Misc_Note_06.
+through Theme.icons.menu, including Details Announce. The tracker History action
+also uses INV_Scroll_03; direct session-view actions retain INV_Misc_Note_06.
 
 Panels use native toplevel behavior and render-layer flattening so the background,
 text and controls of different windows are not interleaved. Clicking a window
@@ -39,9 +39,10 @@ PanelWindows.lua owns placement and fitting, without per-frame polling or new se
 | Minimap / broker right click | Open Settings. |
 | Dashboard X | Hide only the dashboard. |
 | Start / Pause / Resume | Control the shared session. |
-| Sessions > Finish Session, or current Details footer | Confirm, freeze and save result, then wait for Start. |
-| Sessions > History | Browse saved summaries. |
-| Sessions > Current Session, or click a readout | Open the current Session window. |
+| Tracker Finish & Save, or current Details footer | Confirm, freeze and save result, then wait for Start. |
+| Tracker History | Browse saved summaries. |
+| Tracker Current Session, or click a readout | Open the current Session window. |
+| Tracker Discard & Reset | Confirm discarding the current session without saving, then wait for Start. |
 | /perhour | Open Settings, including with an organizer-hidden minimap icon. |
 | /perhour xp, gold, honor, rep | Show the same dashboard without changing its order or session. |
 | /perhour help | Explain supported commands. |
@@ -187,9 +188,13 @@ Experience, Gold and Honor come first, followed by the union of tracked factions
 sorted alphabetically and matched by faction ID. Each faction rate uses its own
 tracked time. Duration is not included in the comparison rows. The header remains
 fixed while only metric rows scroll.
-New sessions default to `<starting area> - <local date and time>`, for example
-`Mount Hyjal - Nov 27, 2026 14:54`. Only Start assigns this title; existing names
-and restored sessions are preserved without migration.
+New sessions default to `<starting area> - <number>`, for example
+`Mount Hyjal - 1`. A persisted counter per character starts at 1 and advances only
+when saved with exactly that suggested title. Any custom title, including a changed
+numeric suffix, leaves the counter unchanged. Discard and post-save Rename do not
+change it. Duplicate numbers are accepted without looking
+for an unused number. Existing and restored titles are preserved without migration;
+start and finish dates remain stored separately.
 History rows are 28 px with a white session name on a single line, without
 a subtitle. Duration and estimated Gold occupy aligned columns; selection stays on the
 left. The first Session column combines the 18.5 px INV_Misc_Note_06 icon and title
@@ -246,27 +251,38 @@ Live updates retain selection and scroll position. Changing tabs starts at the t
 or Settings. Finish turns open current Details into the archived record.
 The current Details footer shows Finish Session while running or paused, including
 recovery/verification states. Archived Details hides it and recenters the remaining
-action. The Sessions dropdown lists History, Current Session, a divider and
-Finish Session rendered with Components:CreateButton, the same normal red-and-gold
-component used by panel actions, with the footer's tint and 28 px height. The menu
-pools only an empty Frame container; the actual button and its label are owned by
-the dashboard and reused. Opening attaches and centers the button in the container;
-closing hides it and returns it to the dashboard. Its native menu responder closes
-the dropdown and opens the same confirmation as the Details footer. The implementation
-uses the native menu's [custom frame elements](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_Menu/11_0_0_MenuImplementationGuide.lua).
-Register initialization with `root:CreateFrame():AddInitializer(...)` and data with
-`SetData`: [MenuUtil's wrapper](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_Menu/MenuUtil.lua)
-does not forward initializer/data arguments to MenuTemplates.CreateFrame.
-Without a current session, only History is listed. Both Finish controls call
+action. The tracker footer has five fixed controls in this order: History,
+Current Session, Start/Pause/Resume, Finish & Save, Discard & Reset. The center
+button retains its 96 px width; the four side actions use circular icons.
+Finish uses Inv_enchant_formulagood_01 and Discard uses Inv_misc_bandage_07.
+The five controls also set the minimum width for Focused and Extended layouts.
+Without a current session, Current Session, Finish and Discard remain visible but
+disabled, desaturated and darkened by a 55% black overlay clipped to the icon;
+button opacity and the gold border remain unchanged. Settings is available through /perhour and minimap/broker
+right click. Both Finish controls call
 Session:Finish(). Every public
 Session:Finish() request opens the shared Finish dialog, with Finish Session and
 Cancel, in FULLSCREEN_DIALOG like Delete. Only confirmation for that exact current
 session ID performs the archive. Cancel, X and Escape preserve the session's state;
 capture continues while a running session awaits confirmation. Finishing closes any
 pending confirmation for that record; a stale confirmation cannot finish a new one.
-Finish, Rename and Delete use centered 14 px body text. Finish and Rename share a
-centered title field, prefilled and selected with the current session title (the
-starting area/date/time suggestion unless already renamed). Finish saves the edited
+Discard & Reset uses a separate FULLSCREEN_DIALOG confirmation bound to the
+current session ID. Cancel, X and Escape preserve the current session and its
+running/paused state. Confirmation clears the current checkpoint and metric
+state without adding or deleting any History record, closes that session's live
+Details and pending dialogs, and waits for Start. A stale confirmation cannot
+discard a replacement session. Discard also cancels pending continuity checks.
+Finish, Discard, Rename and Delete use centered 14 px body text. Finish and Rename use
+compact 360 x 148 px dialogs with a 300 px title field, growing to 180 px high
+only while a validation error is visible. Discard uses 360 x 128 px;
+text-only confirmations grow vertically only when their message needs more room.
+These dialogs share the short `Confirm` title in the native ornamental header;
+the message and action buttons identify the operation. The `powered by Per Hour`
+credit is omitted from confirmations to avoid overlapping the title. The message
+or message/input group is centered between the header and the footer
+buttons; a hidden validation error reserves no empty space.
+The title field is centered, prefilled and selected with the current session title (the
+starting area/counter suggestion unless already renamed). Finish saves the edited
 title only on confirmation; Cancel, X and Escape discard the draft. Both title
 dialogs accept Enter, trim outer whitespace and require 1–80 characters, with an
 inline error for invalid input. Delete explicitly warns that removal is permanent.
@@ -358,13 +374,17 @@ or SavedVariables writes. Test these on the game client:
    X, /perhour and every legacy metric command. Hiding must keep capture running.
 3. **Session boundaries:** Start, earn XP/Gold/honor, Pause, gain while paused,
    Resume and Finish. Verify no paused gain, duplicate event or extra history entry.
-   Request Finish from both Sessions and the Details footer while running and paused.
+   Request Finish from both the tracker and the Details footer while running and paused.
    Cancel or close with X/Escape and verify capture state/totals are preserved.
    Confirm once, verify one history entry, archived Details without Finish, and
    correct footer centering. Finish during continuity verification and repeat
    requests; no old dialog may finalize a later session.
+   Test Discard & Reset while running, paused and verifying continuity. Cancel
+   must preserve the session; confirmation must clear only the current session,
+   preserve History, return to Start and remain cleared after reload.
 4. **Layouts:** Full, Extended and Focused; Show duration on/off; gauge on/off;
    each estimate on/off separately and together. Check all ten gauge maxima and /h versus /m.
+   Check the five footer icons, centered main button and disabled idle controls.
 5. **Metric order:** swap by selectors and their arrows. Reach/use max level,
    confirm XP leaves positions and others move up without clearing saved order.
 6. **Reputation:** A -> B -> A, changes in the native reputation UI, and None.

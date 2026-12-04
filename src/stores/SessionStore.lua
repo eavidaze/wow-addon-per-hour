@@ -1,5 +1,8 @@
 local Store = { SessionLimit=100, DetailLimit=20 }
 PerHour.Stores.Sessions = Store
+local function ValidNumber(number)
+    return Utils:IsFiniteNumber(number) and number >= 1 and number < 9007199254740991 and number % 1 == 0
+end
 function PerHour.Copy(value)
     if type(value) ~= "table" then return value end
     local result = {}
@@ -84,6 +87,12 @@ function Store:IsRecord(record)
 end
 function Store:SaveCurrent(value) self.Data.current = value and PerHour.Copy(value) or nil end
 function Store:ReadCurrent() return self.Data.current and PerHour.Copy(self.Data.current) end
+function Store:GetNextNumber()
+    return ValidNumber(self.Data.nextSessionNumber) and self.Data.nextSessionNumber or 1
+end
+function Store:SuggestedName(map)
+    return map .. " - " .. string.format("%.0f",self:GetNextNumber())
+end
 function Store:Quarantine(value, reason) self.Data.recovery = { data=PerHour.Copy(value), reason=reason } end
 function Store:GetHistory(character)
     local owner = self.Account.characters[character or self.Character]
@@ -107,10 +116,12 @@ function Store:GetCharacters()
     table.sort(result, function(a,b) return a.label < b.label end)
     return result
 end
-function Store:Archive(record)
+function Store:Archive(record,useSuggestedName)
     assert(self:IsRecord(record), "Invalid session summary")
+    record.number = useSuggestedName ~= false and record.name == self:SuggestedName(record.map) and self:GetNextNumber() or nil
     local sessions = self.Account.characters[self.Character].sessions
     table.insert(sessions, 1, PerHour.Copy(record))
+    if record.number then self.Data.nextSessionNumber = record.number + 1 end
     self.Validated[sessions[1]] = true
     while #sessions > self.SessionLimit do table.remove(sessions) end
     for index=self.DetailLimit+1,#sessions do

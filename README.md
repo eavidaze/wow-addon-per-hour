@@ -17,8 +17,10 @@ imported. The revamp starts with its own defaults and empty history.
 
 - Left-click the minimap clock to show/hide Per Hour; right-click opens Settings.
 - Start / Pause / Resume controls every metric together. Hidden panels keep capturing.
-- Finish Session in Sessions or the current Session window lets you edit the title, confirms saving to History and waits for another Start.
-- Sessions > Current Session opens metrics, reputation by faction and grouped Gold Income/Expenses. Uncheck an item to exclude its type from that session's Gold calculation; check it again to restore it, including in saved sessions.
+- Finish & Save on the tracker or Finish Session in the current Session window lets you edit the title, confirms saving to History and waits for another Start.
+- Current Session on the tracker opens metrics, reputation by faction and grouped Gold Income/Expenses. Uncheck an item to exclude its type from that session's Gold calculation; check it again to restore it, including in saved sessions.
+- Discard & Reset confirms discarding the current session without saving and waits for Start.
+- Suggested names use the starting area and a counter; only saving the complete unchanged suggestion advances it.
 - History opens saved sessions, supports Rename and confirmed Delete, and compares two
   selected sessions with all metrics. Its character selector can show other characters.
 - Settings controls Focused / Extended / Full, metric order, /h or /m, duration,
