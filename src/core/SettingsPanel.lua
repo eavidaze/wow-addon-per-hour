@@ -36,7 +36,8 @@ function Panel:Refresh()
     self.Gauge:SetValue(Settings:GetSpeedometerEnabled(),true)
     self.Scale:SetValue(Settings:GetSpeedometerLevel(),true)
     self.Scale:SetShown(Settings:GetSpeedometerEnabled())
-    local order = PerHour.Dashboard:GetConfiguredOrder()
+    local order,capped = PerHour.Dashboard:GetConfiguredOrder()
+    self.ExperienceGroup:SetShown(not capped)
     local options = {}
     for _, name in ipairs(order) do options[#options+1] = {value=name,label=name} end
     for index,field in ipairs(self.Positions) do
@@ -83,6 +84,7 @@ function Panel:Show()
             onChanged=function(value) Settings:Set("showDuration",value); self:Apply() end})
         frame:AddField(metrics)
         local experience = Components:CreateFormGroup(frame.Content,{title="Experience"})
+        self.ExperienceGroup=experience
         local gauge = experience:AddField({type="group",label="Show speedometer",fields={
             {type="checkbox",label="Show speedometer",value=Settings:GetSpeedometerEnabled(),
                 onChanged=function(value) Settings:SetSpeedometerEnabled(value); self:Apply() end},

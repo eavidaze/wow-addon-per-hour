@@ -50,6 +50,10 @@ Resume. Normal logout/login restores the session paused; a verified `/reload`
 restores its previous state. Offline and loading time are excluded. Uncertain
 continuity requires review before Resume, with partial coverage indicated.
 
+At maximum level, the Experience settings section is hidden along with its XP
+speedometer and estimate controls. Saved XP preferences are preserved; reputation
+settings remain available.
+
 New session names use the starting area and a counter, such as `Elwynn Forest - 1`.
 The counter starts at 1 per character and advances only when saving the complete
 unchanged suggestion. Custom names, discarded sessions and later renames leave it
