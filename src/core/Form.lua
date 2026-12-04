@@ -230,14 +230,52 @@ function Components:CreateFormGroup(parent, settings)
     group.TitleText:SetPoint("TOPRIGHT", group, "TOPRIGHT", 0, 0)
     group.TitleText:SetJustifyH("LEFT")
     group.TitleText:SetWordWrap(false)
+    if settings.collapsible then
+        local toggle = CreateFrame("Button", nil, group)
+        toggle:SetPoint("TOPLEFT", group, "TOPLEFT", 0, 0)
+        toggle:SetPoint("TOPRIGHT", group, "TOPRIGHT", 0, 0)
+        toggle:SetHeight(32)
+        local highlight = toggle:CreateTexture(nil, "HIGHLIGHT")
+        highlight:SetAllPoints()
+        highlight:SetColorTexture(1, 1, 1, 0.04)
+        toggle.Icon = toggle:CreateFontString(nil, "OVERLAY", "GameFontNormalHuge")
+        local font, size, flags = group.TitleText:GetFont()
+        toggle.Icon:SetFont(font, size + 2, flags)
+        toggle.Icon:SetPoint("LEFT", toggle, "LEFT", 0, 0)
+        toggle.Icon:SetWidth(20)
+        toggle.Icon:SetTextColor(unpack(Theme.gold.text))
+        group.TitleText:SetParent(toggle)
+        group.TitleText:ClearAllPoints()
+        group.TitleText:SetPoint("LEFT", toggle, "LEFT", 24, 0)
+        group.TitleText:SetPoint("RIGHT", toggle, "RIGHT", 0, 0)
+        group.Toggle = toggle
+        toggle:SetScript("OnClick", function() group:SetCollapsed(not group.Collapsed) end)
+    end
     group.Content = CreateFrame("Frame", nil, group)
     group.Content:SetPoint("TOPLEFT", group, "TOPLEFT", 16, -GROUP_HEADER)
-    group.Content:SetPoint("BOTTOMRIGHT", group, "BOTTOMRIGHT", 0, 0)
+    group.Content:SetPoint("TOPRIGHT", group, "TOPRIGHT", 0, -GROUP_HEADER)
     self:SetupFieldStack(group, group.Content, GROUP_HEADER, 8)
+    local layoutFields = group.LayoutFields
+    function group:LayoutFields()
+        layoutFields(self)
+        -- Keep the body sized independently from the collapsed header.
+        self.Content:SetHeight(self.ContentHeight)
+    end
     local addField = group.AddField
     function group:AddField(fieldSettings)
         return addField(self, Components:CreateFormField(self.Content, fieldSettings))
     end
+    function group:SetCollapsed(collapsed)
+        local value = collapsed == true
+        local changed = self.Collapsed ~= value
+        self.Collapsed = value
+        -- Give native child OnShow handlers the final section bounds.
+        self:LayoutFields()
+        self.Content:SetShown(not self.Collapsed)
+        if self.Toggle then self.Toggle.Icon:SetText(self.Collapsed and "+" or "-") end
+        if changed and settings.onCollapsedChanged then settings.onCollapsedChanged(value) end
+    end
+    if settings.collapsible then group:SetCollapsed(settings.collapsed) end
     for _, fieldSettings in ipairs(settings.fields or {}) do group:AddField(fieldSettings) end
     return group
 end

@@ -1,5 +1,6 @@
 local Components, Settings = PerHour.Components, PerHour.Stores.Settings
 local Panel = {}
+local POSITION_LABELS = {"Primary","Secondary","Tertiary upper","Tertiary lower"}
 PerHour.SettingsPanel = Panel
 function Panel:RefreshReputation(rebuild)
     if not self.ReputationField or self.ReadingFactions then return end
@@ -16,6 +17,20 @@ end
 function Panel:Apply()
     self:Refresh()
     PerHour.Dashboard:RefreshDisplays()
+end
+function Panel:RequestRefresh()
+    if self.RefreshScheduled then return end
+    self.RefreshScheduled = true
+    C_Timer.After(0, function()
+        self.RefreshScheduled = false
+        if self.Frame:IsVisible() then self:Refresh() end
+    end)
+end
+function Panel:CreateSection(title, collapsed)
+    return Components:CreateFormGroup(self.Frame.FormContent, {
+        title=title, collapsible=true, collapsed=collapsed,
+        onCollapsedChanged=function() self:RequestRefresh() end,
+    })
 end
 function Panel:Swap(firstName, secondName)
     local first,second
@@ -43,7 +58,11 @@ function Panel:Refresh()
     for _, name in ipairs(order) do options[#options+1] = {value=name,label=name} end
     for index,field in ipairs(self.Positions) do
         field:SetShown(order[index] ~= nil)
-        if order[index] then field.Metric=order[index]; field:SetOptions(options,order[index]) end
+        if order[index] then
+            field.Label:SetText(index == 3 and capped and "Tertiary"
+                or POSITION_LABELS[index])
+            field.Metric=order[index]; field:SetOptions(options,order[index])
+        end
     end
     self:RefreshReputation()
     -- Hidden children do not fire OnShow/OnHide when their visibility changes.
@@ -55,15 +74,15 @@ end
 function Panel:Show()
     if not self.Frame then
         local frame = Components:CreatePanel(UIParent,{
-            name="PerHourSettingsPanel",title="Per Hour Settings",titleBox=true,width=560,
-            form=true,contentSpacing=12,draggable=true,
+            name="PerHourSettingsPanel",title="Per Hour Settings",titleBox=true,width=560,height=600,
+            form=true,scrollable=true,contentSpacing=12,draggable=true,
             actions={{key="close",text="Close",onClick=function(panel) panel:Hide() end}},
         })
         self.Frame = frame
         frame:SetFrameStrata("DIALOG")
         frame:SetPoint("CENTER",UIParent,"CENTER",0,0)
         if UISpecialFrames then table.insert(UISpecialFrames,"PerHourSettingsPanel") end
-        local general = Components:CreateFormGroup(frame.Content,{title="General"})
+        local general = self:CreateSection("General")
         self.PanelType = general:AddField({type="select",label="Layout",value=Settings:Get("panelType"),
             options={{value="focused",label="Focused"},{value="extended",label="Extended"},{value="full",label="Full"}},
             onChanged=function(value) Settings:Set("panelType",value); self:Apply() end})
@@ -71,9 +90,9 @@ function Panel:Show()
             options={{value="hour",label="Per hour"},{value="minute",label="Per minute"}},
             onChanged=function(value) Settings:SetRate(value); self:Apply() end})
         frame:AddField(general)
-        local metrics = Components:CreateFormGroup(frame.Content,{title="Metrics"})
+        local metrics = self:CreateSection("Metrics Order")
         self.Positions = {}
-        for index,label in ipairs({"Primary","Secondary","Tertiary upper","Tertiary lower"}) do
+        for index,label in ipairs(POSITION_LABELS) do
             local field
             field = metrics:AddField({type="select",label=label,value=Settings:GetOrder()[index],
                 options={{value="Experience",label="Experience"},{value="Gold",label="Gold"},
@@ -82,9 +101,10 @@ function Panel:Show()
             self.Positions[index] = field
         end
         self.Duration = metrics:AddField({type="checkbox",label="Show duration",value=Settings:Get("showDuration"),
+            tooltip="Show the session's active time on the Full and Extended dashboards. Paused time is excluded. Focused always hides duration; hiding it does not stop tracking.",
             onChanged=function(value) Settings:Set("showDuration",value); self:Apply() end})
         frame:AddField(metrics)
-        local experience = Components:CreateFormGroup(frame.Content,{title="Experience"})
+        local experience = self:CreateSection("Experience", true)
         self.ExperienceGroup=experience
         local gauge = experience:AddField({type="group",label="Show speedometer",fields={
             {type="checkbox",label="Show speedometer",value=Settings:GetSpeedometerEnabled(),
@@ -99,13 +119,13 @@ function Panel:Show()
             value=Settings:GetEstimatesEnabled("Experience"),
             onChanged=function(value) Settings:SetEstimatesEnabled("Experience",value); self:Apply() end})
         frame:AddField(experience)
-        local gold = Components:CreateFormGroup(frame.Content,{title="Gold"})
+        local gold = self:CreateSection("Gold", true)
         self.VendorPricesOnly = gold:AddField({type="checkbox",label="Use vendor prices only",
             tooltip="Use vendor sell prices for new item records, ignoring TSM and Auctionator. Recorded prices stay unchanged.",
             value=Settings:GetVendorPricesOnly(),
             onChanged=function(value) Settings:SetVendorPricesOnly(value); self:Apply() end})
         frame:AddField(gold)
-        local reputation = Components:CreateFormGroup(frame.Content,{title="Reputation"})
+        local reputation = self:CreateSection("Reputation", true)
         self.ReputationOptions = {{value=0,label="None"}}
         self.ReputationField = reputation:AddField({type="select",label="Tracked faction",value=0,
             options=self.ReputationOptions,maxMenuHeight=300,onChanged=function(value)
@@ -117,16 +137,16 @@ function Panel:Show()
             onChanged=function(value) Settings:SetEstimatesEnabled("Reputation",value); self:Apply() end})
         frame:AddField(reputation)
         frame:RegisterEvent("UPDATE_FACTION")
-        frame:SetScript("OnEvent",function() if frame:IsShown() then self:RefreshReputation() end end)
+        frame:RegisterEvent("PLAYER_LEVEL_UP")
+        frame:SetScript("OnEvent",function(_, event)
+            if not frame:IsShown() then return end
+            if event == "UPDATE_FACTION" then self:RefreshReputation()
+            else self:RequestRefresh() end
+        end)
         frame:HookScript("OnShow",function()
-            if self.RefreshAfterShowScheduled then return end
-            self.RefreshAfterShowScheduled=true
             -- Native dropdowns also initialize on show. Refresh once after their
             -- handlers, with final visible dimensions, rather than waiting for a drag.
-            C_Timer.After(0,function()
-                self.RefreshAfterShowScheduled=false
-                if frame:IsVisible() then self:Refresh() end
-            end)
+            self:RequestRefresh()
         end)
     end
     self:RefreshReputation(true)
