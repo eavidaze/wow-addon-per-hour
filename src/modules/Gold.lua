@@ -561,6 +561,13 @@ Module.CustomOnEvent = function(self, event, ...)
         if pending then
             if SettlePendingPrices(first) then Refresh() end
         end
+        -- Auction-house lookups also emit these events for items we do not own.
+        -- Keep late metadata for tracked items, including arrivals whose bag
+        -- notification has not fired yet, without rescanning for unrelated IDs.
+        if not pending and not state.Inventory[first] then
+            local count = C_Item.GetItemCount(first)
+            if not Integer(count) or count < 1 then return end
+        end
         ReconcileInventory(Inventory())
         return
     end
