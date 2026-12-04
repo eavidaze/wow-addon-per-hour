@@ -44,6 +44,10 @@ function Panel:Refresh()
         if order[index] then field.Metric=order[index]; field:SetOptions(options,order[index]) end
     end
     self:RefreshReputation()
+    -- Hidden children do not fire OnShow/OnHide when their visibility changes.
+    -- Finish every group's geometry before the panel's first visible layout.
+    for _,group in ipairs(self.Frame.Fields) do group:LayoutFields() end
+    self.Frame:LayoutFields()
     self.Refreshing = false
 end
 function Panel:Show()
@@ -105,6 +109,16 @@ function Panel:Show()
         frame:AddField(reputation)
         frame:RegisterEvent("UPDATE_FACTION")
         frame:SetScript("OnEvent",function() if frame:IsShown() then self:RefreshReputation() end end)
+        frame:HookScript("OnShow",function()
+            if self.RefreshAfterShowScheduled then return end
+            self.RefreshAfterShowScheduled=true
+            -- Native dropdowns also initialize on show. Refresh once after their
+            -- handlers, with final visible dimensions, rather than waiting for a drag.
+            C_Timer.After(0,function()
+                self.RefreshAfterShowScheduled=false
+                if frame:IsVisible() then self:Refresh() end
+            end)
+        end)
     end
     self:RefreshReputation(true)
     self:Refresh()
