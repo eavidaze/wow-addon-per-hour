@@ -58,6 +58,10 @@ At maximum level, the Experience settings section is hidden along with its XP
 speedometer and estimate controls. Saved XP preferences are preserved; reputation
 settings remain available.
 
+Settings uses a fixed window with scrolling and collapsible sections. General
+and Metrics Order open by default; click the other headers to see their controls.
+At maximum level, metric selectors omit Experience and offer one Tertiary position.
+
 New session names use the starting area and a counter, such as `Elwynn Forest - 1`.
 The counter starts at 1 per character and advances only when saving the complete
 unchanged suggestion. Custom names, discarded sessions and later renames leave it

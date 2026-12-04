@@ -26,6 +26,7 @@ imported. The revamp starts with its own defaults and empty history.
 - The top-left Layout button cycles Focused / Extended / Full; drag readouts with the left button to move the dashboard, or right-click them for Current Session.
 - Settings controls layout, metric order, /h or /m, duration,
   separate XP/reputation estimates, XP speedometer and watched faction.
+  Click section headers to expand or collapse their controls; scroll when needed.
   Gold > Use vendor prices only changes new item valuations immediately, preserving recorded prices.
   XP settings hide at maximum level. Use metric selectors or arrows to reorder.
 - Changing faction preserves earlier results. None stops only reputation capture.

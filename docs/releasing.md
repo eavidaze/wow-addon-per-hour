@@ -9,6 +9,29 @@ Use `$per-hour-prepare-release` to stop at the PR, or
 `$per-hour-publish-release` to publish an already prepared PR.
 Creating or editing these skills does not execute a release.
 
+## Local checkout after the workflow
+
+Complete each requested workflow with the invoking checkout on the updated
+`main`: after the verified PR for standalone preparation, or after publication,
+workflow completion and ZIP verification for publication and the combined workflow.
+During the combined workflow, defer preparation's checkout step until publication
+finishes. Keep the PR number, head branch and reviewed SHA before switching so
+publication does not depend on the currently checked-out branch.
+
+Fetch `main` from the selected remote and inspect local changes, the index and
+worktrees. Fast-forward local `main` to the fetched remote commit and switch to
+it; create the local tracking branch if it does not yet exist. When already on
+`main`, use `git merge --ff-only <remote>/main`. If switching to a stale `main`
+would collide with retained edits, first advance its idle local reference only
+after confirming it is an ancestor of remote `main` and is not checked out in
+another worktree, then switch. Never overwrite a divergent branch.
+Preserve unrelated files and staging choices, carrying compatible edits through
+the switch. Do not reset, clean, force checkout, stash work automatically, delete
+branches or create a commit to finish this step. If local changes, a divergent
+`main` or another worktree prevent completion, keep the work intact and report
+the actual branch and blocker. Verify the final branch and HEAD against the
+fetched remote `main` before reporting completion.
+
 ## One-time setup
 
 1. Generate a token in [CurseForge API Tokens](https://www.curseforge.com/account/api-tokens)
@@ -33,19 +56,19 @@ Creating or editing these skills does not execute a release.
 ## Publish
 
 1. Confirm that `main` contains the prepared version and reviewed release notes.
-   The prepared version is `2.2.3-forever`; its notes are in
-   [releases/2.2.3-forever.md](releases/2.2.3-forever.md).
+   The prepared version is `2.3.0-forever`; its notes are in
+   [releases/2.3.0-forever.md](releases/2.3.0-forever.md).
 2. On [New release](https://github.com/eavidaze/wow-addon-per-hour/releases/new),
    create a tag using `v` plus the base version, without `-forever`
-   (`v2.2.3` for this version),
+   (`v2.3.0` for this version),
    select `main` as the target, copy the user-facing release notes, and click **Publish release**.
 3. Follow **Release Addon** in [Actions](https://github.com/eavidaze/wow-addon-per-hour/actions).
    It runs the Lua checks, packages the addon, uploads it to CurseForge,
    and attaches the ZIP to the GitHub release.
 
 The workflow's `-g forever` option adds `-forever` to the package filename and
-upload label when absent. The GitHub release title and tag stay `v2.2.3`;
-the source TOC and release-notes filename retain `2.2.3-forever`.
+upload label when absent. The GitHub release title and tag stay `v2.3.0`;
+the source TOC and release-notes filename retain `2.3.0-forever`.
 
 Only a published GitHub Release triggers this workflow; a normal commit, branch
 push, draft release or tag push alone does not publish the addon. CurseForge may
