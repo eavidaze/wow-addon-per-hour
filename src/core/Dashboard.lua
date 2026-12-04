@@ -224,6 +224,8 @@ function Dashboard:RefreshDisplays()
         local focused = mode == "focused"
         if self.FocusedActions ~= focused then
             self.FocusedActions = focused
+            for key,button in pairs(self.Frame.Actions) do button.ShowWithoutHover = key == "primary" or not focused end
+            self.Frame:RefreshHoverControls()
             self.Frame.ActionBar:SetWidth(focused and self.Frame.FooterMinWidth or self.HorizontalActionsWidth)
             self:LayoutActions()
         end
@@ -368,7 +370,8 @@ function Dashboard:Init()
     frame:HookScript("OnDragStop",function() self:SaveDraggingPositions() end)
     frame:HookScript("OnHide",function() self:SaveDraggingPositions(); GameTooltip:Hide() end)
     frame:HookScript("OnShow",function() self:RefreshDisplays() end)
-    Components:SetupCloseButtonHover(frame,panelType)
+    Components:SetupCloseButtonHover(frame,panelType,frame.Actions.history,frame.Actions.current,
+        frame.Actions.primary,frame.Actions.discard,frame.Actions.finish)
     frame:SetShown(Settings:Get("shown"))
     self:RefreshDisplays()
 end

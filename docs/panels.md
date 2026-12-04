@@ -15,6 +15,9 @@ Settings and consultation windows; small uses a centered 10 px muted gold captio
 inside the tracker border, with no ornamental plate and a shorter header area.
 The tracker's X and top-left layout button appear only while hovering the
 panel or its controls, including either corner button outside the border.
+In Focused, the four side icons share this hover behavior, including their portions
+outside the border. Start/Pause/Resume stays visible. The icons' reserved positions
+and panel dimensions stay fixed while hidden. Extended and Full keep session controls visible.
 Normal footer buttons have a 96 px minimum width and 28 px height, with 32 px
 horizontal text padding. Footer groups are centered; Compare does not
 stretch to the panel width. Longer labels grow to fit. History and Details share
@@ -273,8 +276,8 @@ Session on the left border and Finish above Discard on the right border, with a
 3 px gap between each pair. The main button stays centered on the bottom edge.
 Focused uses the compact footer minimum width instead of reserving the whole row;
 switching back restores the horizontal layout.
-Without a current session, Current Session, Finish and Discard remain visible but
-disabled, desaturated and darkened by a 55% black overlay clipped to the icon;
+When session controls are visible, Current Session, Finish and Discard without a
+current session are disabled, desaturated and darkened by a 55% black overlay clipped to the icon;
 button opacity and the gold border remain unchanged. Settings is available through /perhour and minimap/broker
 right click. Both Finish controls call
 Session:Finish(). Every public

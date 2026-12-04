@@ -77,7 +77,9 @@ end
 function Components:SetupCloseButtonHover(frame, ...)
     local buttons = {frame.CloseButton, ...}
     local function SetShown(shown)
-        for _,button in ipairs(buttons) do button:SetShown(shown) end
+        for _,button in ipairs(buttons) do
+            button:SetShown(frame:IsVisible() and (shown or button.ShowWithoutHover == true))
+        end
     end
     local function Refresh()
         local hovered = frame:IsMouseOver()
@@ -89,6 +91,7 @@ function Components:SetupCloseButtonHover(frame, ...)
     local function Enter()
         if frame:IsVisible() then SetShown(true) end
     end
+    frame.RefreshHoverControls = Refresh
     local function HookRegion(region)
         -- Binding mouse scripts can enable input. Leave decorative children passive
         -- so the panel still receives hover, clicks and drag gestures through them.
