@@ -270,11 +270,11 @@ or Settings. Finish turns open current Details into the archived record.
 The current Details footer shows Finish Session while running or paused, including
 recovery/verification states. Archived Details hides it and recenters the remaining
 action. The tracker footer has five fixed controls in this order: History,
-Current Session, Start/Pause/Resume, Finish & Save, Discard & Reset. The center
+Current Session, Start/Pause/Resume, Discard & Reset, Finish & Save. The center
 button retains its 96 px width; the four side actions use circular icons.
 Finish uses Inv_enchant_formulagood_01 and Discard uses Inv_misc_bandage_07.
 Full and Extended retain the horizontal row. Focused stacks History above Current
-Session on the left border and Finish above Discard on the right border, with a
+Session on the left border and Discard above Finish on the right border, with a
 3 px gap between each pair. The main button stays centered on the bottom edge.
 Focused uses the compact footer minimum width instead of reserving the whole row;
 switching back restores the horizontal layout.

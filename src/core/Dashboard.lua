@@ -220,8 +220,8 @@ function Dashboard:LayoutActions()
     actions.primary:SetPoint("CENTER",frame.ActionBar,"CENTER",0,0)
     actions.current:SetPoint("CENTER",frame.Border.Bg,"BOTTOMLEFT",0,0)
     actions.history:SetPoint("BOTTOM",actions.current,"TOP",0,3)
-    actions.discard:SetPoint("CENTER",frame.Border.Bg,"BOTTOMRIGHT",0,0)
-    actions.finish:SetPoint("BOTTOM",actions.discard,"TOP",0,3)
+    actions.finish:SetPoint("CENTER",frame.Border.Bg,"BOTTOMRIGHT",0,0)
+    actions.discard:SetPoint("BOTTOM",actions.finish,"TOP",0,3)
 end
 function Dashboard:RefreshDisplays()
     if not self.Frame then return end
@@ -336,10 +336,10 @@ function Dashboard:Init()
             {key="current",type="icon",disabledOverlay=true,texture=PerHour.Theme.icons.sessionDetails,tooltip=function() return "Current Session" end,
                 onClick=function() PerHour.SessionPanels:ShowCurrent() end},
             {key="primary",type="status",text="Start",width=96,onClick=function() PerHour.Session:Toggle() end},
-            {key="finish",type="icon",disabledOverlay=true,texture=PerHour.Theme.icons.sessionFinish,tooltip=function() return "Finish & Save" end,
-                onClick=function() PerHour.Session:Finish() end},
             {key="discard",type="icon",disabledOverlay=true,texture=PerHour.Theme.icons.sessionDiscard,tooltip=function() return "Discard & Reset" end,
                 onClick=function() PerHour.Session:Discard() end},
+            {key="finish",type="icon",disabledOverlay=true,texture=PerHour.Theme.icons.sessionFinish,tooltip=function() return "Finish & Save" end,
+                onClick=function() PerHour.Session:Finish() end},
         },
     })
     self.Frame = frame

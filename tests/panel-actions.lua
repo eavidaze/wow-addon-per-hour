@@ -17,7 +17,7 @@ return function(t,fresh)
     equal(actions.settings,nil,"Settings no longer occupies the tracker footer")
     equal(actions.primary:GetWidth(),96,"normal button defaults preserve the fixed session action width")
     local previous
-    for _,key in ipairs({"history","current","primary","finish","discard"}) do
+    for _,key in ipairs({"history","current","primary","discard","finish"}) do
         local button=actions[key]
         local offset=select(4,button:GetPoint())
         if previous then equal(offset > previous,true,"the five controls retain their requested order") end

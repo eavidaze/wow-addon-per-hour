@@ -23,7 +23,8 @@ imported. The revamp starts with its own defaults and empty history.
 - Suggested names use the starting area and a counter; only saving the complete unchanged suggestion advances it.
 - History opens saved sessions, supports Rename and confirmed Delete, and compares two
   selected sessions with all metrics. Its character selector can show other characters.
-- Settings controls Focused / Extended / Full, metric order, /h or /m, duration,
+- The top-left Layout button cycles Focused / Extended / Full; drag readouts with the left button to move the dashboard, or right-click them for Current Session.
+- Settings controls layout, metric order, /h or /m, duration,
   separate XP/reputation estimates, XP speedometer and watched faction. XP settings hide at maximum level. Use metric selectors or arrows to reorder.
 - Changing faction preserves earlier results. None stops only reputation capture.
 - Reload restores the verified state; normal logout returns to a paused session.
