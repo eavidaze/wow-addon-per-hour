@@ -1,6 +1,26 @@
 local Dashboard = {}
 PerHour.Dashboard = Dashboard
 local Components, Format, Settings = PerHour.Components, PerHour.Format, PerHour.Stores.Settings
+local NEXT_PANEL_TYPE = {focused="extended",extended="full",full="focused"}
+local PANEL_TYPE_LABELS = {focused="Focused",extended="Extended",full="Full"}
+local function PanelTypeTooltip(button)
+    local mode = Settings:Get("panelType")
+    GameTooltip:SetOwner(button,"ANCHOR_RIGHT")
+    GameTooltip:SetText("Layout: "..PANEL_TYPE_LABELS[mode])
+    GameTooltip:AddLine("Click to switch to "..PANEL_TYPE_LABELS[NEXT_PANEL_TYPE[mode]]..".",1,1,1)
+    GameTooltip:Show()
+end
+function Dashboard:RefreshPanelTypeButton()
+    local button = self.Frame.PanelTypeButton
+    local mode = Settings:Get("panelType")
+    if button.Mode == mode then return end
+    button.Mode = mode
+    local atlas = mode == "full" and "RedButton-Condense" or "RedButton-Expand"
+    button:GetNormalTexture():SetAtlas(atlas)
+    button:GetPushedTexture():SetAtlas(atlas.."-Pressed")
+    button:GetDisabledTexture():SetAtlas(atlas..(mode == "full" and "-disabled" or "-Disabled"))
+    if GameTooltip:IsOwned(button) and GameTooltip:IsShown() then PanelTypeTooltip(button) end
+end
 local function Pixel(value) return math.floor(value+0.5) end
 local DISPLAY_STYLES = {
     large={value=28,unit=12,height=29}, medium={value=18,unit=10,height=19},
@@ -143,11 +163,18 @@ function Dashboard:MeasureDisplays()
     self.PrimaryWidth = math.ceil(referenceWidth*36/25)
     self.SideWidth = Pixel(referenceWidth*DISPLAY_STYLES.medium.value/24)
 end
+local function AnchorTopLeft(frame)
+    local left,top = frame:GetLeft(),frame:GetTop()
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT",UIParent,"BOTTOMLEFT",left,top)
+    return left,top
+end
 function Dashboard:SaveDraggingPositions()
     local frame = self.Frame
     if not frame or not frame.PositionReady then return end
     if frame.Dragging then frame:StopMovingOrSizing(); frame.Dragging = false end
-    Settings:SetPosition({point="TOPLEFT",relativePoint="BOTTOMLEFT",x=frame:GetLeft(),y=frame:GetTop()})
+    local left,top = AnchorTopLeft(frame)
+    Settings:SetPosition({point="TOPLEFT",relativePoint="BOTTOMLEFT",x=left,y=top})
 end
 function Dashboard:RestorePositions()
     local position = Settings:GetPosition()
@@ -155,6 +182,7 @@ function Dashboard:RestorePositions()
         self.Frame:ClearAllPoints()
         self.Frame:SetPoint(position.point,UIParent,position.relativePoint,position.x,position.y)
     end
+    AnchorTopLeft(self.Frame)
     self.Frame.PositionReady = true
     self.Frame:SetShown(Settings:Get("shown"))
 end
@@ -184,6 +212,7 @@ function Dashboard:LayoutActions()
 end
 function Dashboard:RefreshDisplays()
     if not self.Frame then return end
+    self:RefreshPanelTypeButton()
     self:RefreshScheduler()
     local order,capped = self:GetVisibleOrder()
     if self.Capped ~= capped then
@@ -299,6 +328,21 @@ function Dashboard:Init()
         },
     })
     self.Frame = frame
+    local panelType = CreateFrame("Button",nil,frame,"UIPanelCloseButton")
+    frame.PanelTypeButton = panelType
+    panelType:SetSize(24,24)
+    panelType:SetPoint("TOPLEFT",frame,"TOPLEFT",-2,2)
+    panelType:EnableMouse(true)
+    panelType:SetScript("OnEnter",PanelTypeTooltip)
+    local function HidePanelTypeTooltip(button)
+        if GameTooltip:IsOwned(button) then GameTooltip:Hide() end
+    end
+    panelType:SetScript("OnLeave",HidePanelTypeTooltip)
+    panelType:SetScript("OnHide",HidePanelTypeTooltip)
+    panelType:SetScript("OnClick",function()
+        Settings:Set("panelType",NEXT_PANEL_TYPE[Settings:Get("panelType")])
+        PerHour.SettingsPanel:Apply()
+    end)
     self.HorizontalActionsWidth = frame.ActionBar:GetWidth()
     frame.ActionBar:SetScript("OnSizeChanged",function() self:LayoutActions() end)
     frame:RegisterEvent("UPDATE_FACTION")
@@ -324,7 +368,7 @@ function Dashboard:Init()
     frame:HookScript("OnDragStop",function() self:SaveDraggingPositions() end)
     frame:HookScript("OnHide",function() self:SaveDraggingPositions(); GameTooltip:Hide() end)
     frame:HookScript("OnShow",function() self:RefreshDisplays() end)
-    Components:SetupCloseButtonHover(frame)
+    Components:SetupCloseButtonHover(frame,panelType)
     frame:SetShown(Settings:Get("shown"))
     self:RefreshDisplays()
 end

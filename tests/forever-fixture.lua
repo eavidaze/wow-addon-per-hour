@@ -83,6 +83,10 @@ function methods:SetText(value)
     if rawget(self, "fontString") then self.fontString:SetText(value) end
 end
 function methods:GetText() return self.text end
+function methods:GetNormalTexture() return rawget(self,"normalTexture") end
+function methods:GetPushedTexture() return rawget(self,"pushedTexture") end
+function methods:GetDisabledTexture() return rawget(self,"disabledTexture") end
+function methods:GetHighlightTexture() return rawget(self,"highlightTexture") end
 function methods:SetOwner(owner) self.owner = owner end
 function methods:IsOwned(owner) return self.owner == owner end
 function methods:GetFontString() return rawget(self, "fontString") end
@@ -215,7 +219,7 @@ function methods:GetWidth()
     end
     return 0
 end
-function methods:GetHeight() return self.height end
+function methods:GetHeight() return rawget(self,"height") or 0 end
 function methods:GetStringWidth()
     local width = self.template == "GameFontNormalHuge" and 10 or 6
     if self.template == "GameFontDisableSmall" then width = select(2, self:GetFont()) / 2 end
@@ -536,6 +540,17 @@ function CreateFrame(kind, name, parent, template)
         frame:SetNormalFontObject("GameFontNormal")
         frame:SetHighlightFontObject("GameFontHighlight")
         frame:SetDisabledFontObject("GameFontDisable")
+    end
+    if template == "UIPanelCloseButton" then
+        -- Forever's native close template uses RedButton atlases at frame level 510.
+        frame:SetSize(24,24)
+        frame:SetFrameLevel(510)
+        for key,atlas in pairs({normalTexture="RedButton-Exit",pushedTexture="RedButton-exit-pressed",
+            disabledTexture="RedButton-Exit-Disabled",highlightTexture="RedButton-Highlight"}) do
+            frame[key]=frame:CreateTexture(nil,key == "highlightTexture" and "HIGHLIGHT" or "ARTWORK")
+            frame[key]:SetAtlas(atlas)
+        end
+        frame.highlightTexture:SetBlendMode("ADD")
     end
     if template == "UIPanelSquareButton" then
         frame.icon = object()
