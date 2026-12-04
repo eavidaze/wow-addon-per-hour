@@ -385,6 +385,8 @@ or SavedVariables writes. Test these on the game client:
 4. **Layouts:** Full, Extended and Focused; Show duration on/off; gauge on/off;
    each estimate on/off separately and together. Check all ten gauge maxima and /h versus /m.
    Check the five footer icons, centered main button and disabled idle controls.
+   Open Settings for the first time after reload, before dragging or reopening it;
+   verify all eligible metric rows, labels, checkboxes and selector arrows appear.
 5. **Metric order:** swap by selectors and their arrows. Reach/use max level,
    confirm XP leaves positions and others move up without clearing saved order.
 6. **Reputation:** A -> B -> A, changes in the native reputation UI, and None.
