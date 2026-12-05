@@ -231,6 +231,17 @@ end
 
 -- Inventory is evidence of consumption, never evidence of income. Transfers and sales
 -- must not become farming gains or consumable expenses just because bag counts change.
+local function LoadInventoryMetadata(item)
+    if item.metadataReady then return end
+    local _, _, _, _, _, _, _, _, _, _, _, classID = C_Item.GetItemInfo(item.link)
+    if not Utils:IsReadableNumber(classID) then return end
+    if classID == 0 then
+        local _, spellID = C_Item.GetItemSpell(item.link)
+        if Utils:IsReadableNumber(spellID) then item.spellID = spellID end
+    end
+    item.metadataReady = true
+end
+
 local function Inventory()
     local items = {}
     for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 do
@@ -243,13 +254,12 @@ local function Inventory()
             end
         end
     end
-    -- Build spell metadata when bags change, not on every player ability cast.
-    for _, item in pairs(items) do
-        local _, _, _, _, _, _, _, _, _, _, _, classID = C_Item.GetItemInfo(item.link)
-        if Utils:IsReadableNumber(classID) and classID == 0 then
-            local _, spellID = C_Item.GetItemSpell(item.link)
-            if Utils:IsReadableNumber(spellID) then item.spellID = spellID end
-        end
+    -- Retain resolved metadata while the same item link remains in the bags.
+    for itemID, item in pairs(items) do
+        local previous = Module.State.Inventory[itemID]
+        if previous and previous.link == item.link and previous.metadataReady then
+            item.metadataReady, item.spellID = true, previous.spellID
+        else LoadInventoryMetadata(item) end
     end
     return items
 end
@@ -371,6 +381,7 @@ end
 
 ReconcileInventory = function(current)
     local state = Module.State
+    state.InventoryRefreshToken = nil
     for itemID, before in pairs(state.Inventory) do
         local loss = before.count - (current[itemID] and current[itemID].count or 0)
         if loss > 0 then state.InventoryLosses[itemID] = (state.InventoryLosses[itemID] or 0) + loss end
@@ -386,6 +397,19 @@ ReconcileInventory = function(current)
             state.InventoryLosses[itemID] = nil
         end
     end
+end
+
+local function QueueInventoryRefresh()
+    local state = Module.State
+    if state.InventoryRefreshToken then return end
+    local token = {}
+    state.InventoryRefreshToken = token
+    C_Timer.After(0, function()
+        if Module.State ~= state or state.InventoryRefreshToken ~= token then return end
+        state.InventoryRefreshToken = nil
+        if not state.HasStarted or state.PendingRestore or not PerHour.Session.InWorld then return end
+        ReconcileInventory(Inventory())
+    end)
 end
 
 Module.CustomReset = function()
@@ -562,14 +586,16 @@ Module.CustomOnEvent = function(self, event, ...)
         if pending then
             if SettlePendingPrices(first) then Refresh() end
         end
-        -- Auction-house lookups also emit these events for items we do not own.
-        -- Keep late metadata for tracked items, including arrivals whose bag
-        -- notification has not fired yet, without rescanning for unrelated IDs.
-        if not pending and not state.Inventory[first] then
+        -- Metadata replies are not bag changes. Resolve only this item's missing
+        -- metadata; repeated replies for known items require no native queries.
+        local item = state.Inventory[first]
+        if item then LoadInventoryMetadata(item)
+        else
+            -- A new arrival may precede BAG_UPDATE_DELAYED. Coalesce those
+            -- discoveries instead of walking every bag for every data reply.
             local count = C_Item.GetItemCount(first)
-            if not Integer(count) or count < 1 then return end
+            if Integer(count) and count > 0 then QueueInventoryRefresh() end
         end
-        ReconcileInventory(Inventory())
         return
     end
     if event == "PLAYER_MONEY" then
@@ -651,6 +677,9 @@ Module.CustomOnEvent = function(self, event, ...)
             return
         end
         if ExternalItems() then return end
+        -- A player action can arrive before the deferred discovery callback.
+        -- Capture its inventory baseline before matching a consumable's spell.
+        if state.InventoryRefreshToken then ReconcileInventory(Inventory()) end
         if event == "UNIT_SPELLCAST_SUCCEEDED" and Readable(second, "string")
             and state.LastCasts[spellID] == second then return end
         local cast = state.Casts[spellID]
