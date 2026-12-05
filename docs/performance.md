@@ -8,6 +8,13 @@ out-of-world sessions do not reschedule it. XP/reputation and Gold action handle
 use native events, independent of dashboard visibility. Ordinary timer samples do
 not scan bags unless a cast, delivery or inventory loss needs reconciliation.
 
+Gold item-data replies update only missing metadata for the corresponding carried
+item and reuse resolved spell metadata across inventory snapshots. Bursts of
+42,000 cached carried-item replies perform no bag scans or metadata queries,
+including while paused. Newly discovered arrivals before bag notifications share
+one deferred scan, superseded by native bag reconciliation or flushed before a
+player cast needs the baseline. Pending prices still settle independently.
+
 Dashboard and consultation refreshes coalesce bursts with a deferred callback.
 There are no Lua per-frame polling handlers on dashboard/capture frames.
 Standard-window placement runs on first show and fitting reacts to show/size

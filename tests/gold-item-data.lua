@@ -26,6 +26,7 @@ return function(test)
         fixture.bags[1] = { id = 901, count = 2 }
         equal(gold.State.Inventory[901], nil, "new arrival is absent from the previous snapshot")
         event(itemEvent, 901, true)
+        test.tick(0)
         equal(gold.State.Inventory[901].count, 2, "item-data reply observes arrival before bag notification")
         equal(gold.State.Inventory[901].spellID, 9001, "early arrival retains consumable metadata")
         equal(gold.State.Element, 0, "item-data reply alone never creates farming income")
@@ -34,11 +35,27 @@ return function(test)
         event("BAG_UPDATE_DELAYED")
         equal(gold.State.Element, -50, "newly observed item can be consumed before its first bag notification")
 
-        -- Cached inventory membership must also allow reconciliation after removal.
+        -- Data replies do not change counts; native bag notifications own removals.
         fixture.bags = {}
         event(itemEvent, 901, true)
-        equal(gold.State.Inventory[901], nil, "item-data reply reconciles a departed tracked item")
+        equal(gold.State.Inventory[901].count, 1, "metadata reply does not replace bag evidence")
+        event("BAG_UPDATE_DELAYED")
+        equal(gold.State.Inventory[901], nil, "bag notification reconciles a departed tracked item")
         equal(gold.State.Element, -50, "unclassified removal does not invent a second expense")
+
+        -- An immediate player action must flush discovery before matching its spell.
+        test.fresh()
+        PerHour.Session:Start()
+        gold = PerHour.Modules.Gold
+        fixture.items[901] = { price = 50, spell = 9001 }
+        fixture.bags[1] = { id = 901, count = 2 }
+        event(itemEvent, 901, true)
+        event("UNIT_SPELLCAST_SENT", "player", "", "immediate-arrival", 9001)
+        fixture.bags[1].count = 1
+        event("UNIT_SPELLCAST_SUCCEEDED", "player", "immediate-arrival", 9001)
+        test.tick(0)
+        equal(gold.State.Element, -50, "arrival can be consumed before deferred discovery runs")
+        equal(#gold.State.History, 1, "flushed discovery does not duplicate consumption")
 
         -- An accepted pending receipt can settle after the item has left the bags.
         test.fresh()
