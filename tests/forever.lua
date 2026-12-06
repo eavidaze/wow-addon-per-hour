@@ -223,7 +223,7 @@ local context={
     equal=equal,near=near,event=event,tick=tick,fixture=t.gold,copy=copy,
     fresh=fresh,login=t.reload,playedTime=t.playedTime,finish=t.finish,click=function() PerHour.Session:Toggle() end,
 }
-for _,file in ipairs({"gold.lua","gold-quest-deliveries.lua","pricing.lua","gold-pending.lua","gold-stock.lua","gold-item-data.lua"}) do
+for _,file in ipairs({"gold.lua","gold-consumption.lua","gold-quest-deliveries.lua","pricing.lua","gold-pending.lua","gold-stock.lua","gold-item-data.lua"}) do
     assert(loadfile("tests/"..file))()(context)
 end
 print("PASS: "..t.checks().." Forever revamp simulation checks (".._VERSION..")")

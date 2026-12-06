@@ -12,7 +12,7 @@ Details keeps copper precision, composition and recorded events.
 | Looted items and item rewards | Add selected unit quote times quantity when received. |
 | Quest money | Add the moneyReward from QUEST_TURNED_IN. |
 | Items delivered to a completed quest | Subtract confirmed required quantity at recorded acquisition values or a fresh old-stock quote. |
-| Consumable actually used | Subtract one recorded acquisition value, or quote unmatched old stock at use. |
+| Consumable, class reagent, ammunition or pet food actually used | Subtract the confirmed consumed units at recorded acquisition values, or quote unmatched old stock at use. |
 | Personal repair | Subtract actual money debit matched to the native repair action. |
 | Paid taxi flight | Subtract actual debit matched to the selected route. |
 
@@ -71,6 +71,25 @@ Consumables require a successful matching player cast and observed item-count
 loss. Failed uses, ambiguous item/spell losses and ordinary bag changes do not
 establish consumption. Cast and bag order can vary; channels remain eligible when
 interrupted after successful use.
+
+Class abilities use the rules in `src/modules/Consumption.lua`, including buff
+reagents, portals/teleports, utility spells, Rebirth and Warlock summons. Native
+localized spell names cover additional ranks/overrides of the listed abilities.
+Feed Pet matches only carried items the current pet can eat, including raw food.
+Ranged attacks match equipped ammunition, retaining its identity for the final
+projectile even if the native slot empties before the cast-success notification.
+Direct item-use matching also includes trade goods such as engineering explosives.
+
+Every route requires actual inventory loss. Reagent Economy and other free uses
+create no expense. Purchases remain excluded; their items can become expenses
+when later consumed. Reincarnation additionally observes the native self-resurrection
+action and requires successful revival plus Ankh loss within two seconds.
+Consecutive casts/shots keep separate evidence; each observed item loss can fund
+only one expense, including when cast and quest-delivery evidence overlap. Each
+successful action authorizes one unit, never arbitrary losses of the same item.
+Ambiguous or unconfirmed losses remain excluded. These additions reuse the existing
+`consumable` journal source, pricing, inclusion controls and saved format; no data
+or settings migration is performed.
 
 Quest deliveries require the native required item links/quantities, the same
 QUEST_TURNED_IN quest ID and a full observed inventory loss. Bag evidence can
@@ -154,11 +173,16 @@ replies without bag scans, including paused sessions. Late metadata loads once p
 carried item; discoveries before bag notifications share one scan. Cases also
 cover immediate consumption before deferred discovery and pending receipts
 settling after removal or pause.
+Consumption regressions cover class reagents, raw pet food, arrows/bullets,
+consecutive and overlapping uses, duplicate GUIDs, free/failed actions, final
+projectiles, native Reincarnation, external contexts, FIFO, pending prices and reload.
 Revamp cases additionally cover shared controls, frozen incomplete archives,
 independent stock between sessions and retention.
 
 In Forever, test solo/group loot, guild deposits, quest rewards and item deliveries,
-food/potions through bags/actions/macros, canceled/failed actions, personal/guild
+food/potions through bags/actions/macros, class reagent ranks, Reagent Economy,
+Hunter shots (including the last projectile), Feed Pet with raw/prepared food,
+Reincarnation with/without an Ankh, canceled/failed actions, personal/guild
 repair and taxi routes. Repeat with no market addon and with installed optional
 providers. Verify actual order of native bag/cast/quest/money events, hidden capture,
 reload/logout, tooltips, scrolling and copper values. These remain client checks.
@@ -174,6 +198,10 @@ API references: [item prices and spells](https://github.com/Gethe/wow-ui-source/
 [cast events](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/UnitDocumentation.lua),
 [native repair actions](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_UIPanels_Game/Mainline/MerchantFrame.xml)
 and [native taxi actions](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_UIPanels_Game/Shared/TaxiFrame.xml).
+
+Consumption API references: [native spell names and ranged auto attacks](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/SpellDocumentation.lua),
+[pet food eligibility](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/PetInfoDocumentation.lua)
+and [native self-resurrection actions/events](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/DeathInfoDocumentation.lua).
 
 Clock reference: [native time APIs](https://github.com/Gethe/wow-ui-source/blob/forever/Interface/AddOns/Blizzard_APIDocumentationGenerated/SystemTimeDocumentation.lua).
 

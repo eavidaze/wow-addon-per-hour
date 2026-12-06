@@ -6,8 +6,9 @@ local Module = {
         "CHAT_MSG_MONEY", "CHAT_MSG_LOOT", "QUEST_TURNED_IN", "QUEST_LOOT_RECEIVED", "PLAYER_MONEY",
         "QUEST_PROGRESS", "QUEST_COMPLETE", "QUEST_ITEM_UPDATE", "QUEST_FINISHED", "QUEST_DETAIL", "QUEST_GREETING",
         "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT",
-        "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED",
+        "UNIT_SPELLCAST_SENT", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_SUCCEEDED", "UNIT_SPELLCAST_FAILED",
         "UNIT_SPELLCAST_INTERRUPTED",
+        "PLAYER_ALIVE", "PLAYER_UNGHOST",
         "MAIL_SHOW", "MAIL_CLOSED", "TRADE_SHOW", "TRADE_CLOSED",
         "MERCHANT_SHOW", "MERCHANT_CLOSED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED",
         "TAXIMAP_OPENED", "MERCHANT_UPDATE", "UI_ERROR_MESSAGE",
@@ -131,6 +132,7 @@ local function Record(source, amount, itemLink, quantity, direction, questID)
         if entry.direction < 0 then
             state.ValuationLedger:AddExpense(entry)
             state.InventoryLosses[entry.itemID] = math.max(0, (state.InventoryLosses[entry.itemID] or 0) - quantity)
+            state.ItemDebits[entry.itemID] = (state.ItemDebits[entry.itemID] or 0) + quantity
         end
     end
     local resolved = itemLink and ResolveEntry(entry)
@@ -235,7 +237,7 @@ local function LoadInventoryMetadata(item)
     if item.metadataReady then return end
     local _, _, _, _, _, _, _, _, _, _, _, classID = C_Item.GetItemInfo(item.link)
     if not Utils:IsReadableNumber(classID) then return end
-    if classID == 0 then
+    if classID == 0 or classID == 7 then
         local _, spellID = C_Item.GetItemSpell(item.link)
         if Utils:IsReadableNumber(spellID) then item.spellID = spellID end
     end
@@ -244,6 +246,7 @@ end
 
 local function Inventory()
     local items = {}
+    local ammoID = GetInventoryItemID and GetInventoryItemID("player", 0)
     for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 do
         for slot = 1, C_Container.GetContainerNumSlots(bag) do
             local info = C_Container.GetContainerItemInfo(bag, slot)
@@ -256,6 +259,7 @@ local function Inventory()
     end
     -- Retain resolved metadata while the same item link remains in the bags.
     for itemID, item in pairs(items) do
+        item.equippedAmmo = Integer(ammoID) and itemID == ammoID or nil
         local previous = Module.State.Inventory[itemID]
         if previous and previous.link == item.link and previous.metadataReady then
             item.metadataReady, item.spellID = true, previous.spellID
@@ -293,7 +297,7 @@ local function CaptureQuestDelivery(preserve)
             else
                 items[itemID] = { itemID = itemID, link = link, quantity = quantity,
                     before = old and old.before or (inventory[itemID] and inventory[itemID].count or 0),
-                    debits = old and old.debits or (state.QuestDeliveryCounts[itemID] or 0) }
+                    debits = old and old.debits or (state.ItemDebits[itemID] or 0) }
             end
         end
     end
@@ -311,12 +315,12 @@ ReconcileQuestDeliveries = function(current)
         local delivery = state.QuestDeliveries[index]
         if GetTime() <= delivery.expires then
             for itemID, item in pairs(delivery.items) do
-                local debits = state.QuestDeliveryCounts[itemID] or 0
+                local debits = state.ItemDebits[itemID] or 0
                 local remaining = current[itemID] and current[itemID].count or 0
-                if item.before - remaining - (debits - item.debits) >= item.quantity then
+                if item.before - remaining - (debits - item.debits) >= item.quantity
+                    and (state.InventoryLosses[itemID] or 0) >= item.quantity then
                     -- Allocate each observed loss once, including overlapping
                     -- turn-ins of the same item before the bag event arrives.
-                    state.QuestDeliveryCounts[itemID] = debits + item.quantity
                     delivery.items[itemID] = nil
                     local entry = Record("quest_turnin", 0, item.link, item.quantity, -1, delivery.questID)
                     if entry then entry.elapsed, entry.timestamp = delivery.elapsed, delivery.timestamp end
@@ -334,7 +338,8 @@ local function ResetRuntime(preserveDeliveries)
     if not preserveDeliveries then state.Inventory, state.InventoryLosses = Inventory(), {} end
     state.Casts, state.LastCasts, state.Expense, state.QuestItems = {}, {}, nil, {}
     state.QuestDelivery = nil
-    if not preserveDeliveries then state.QuestDeliveries, state.QuestDeliveryCounts = {}, {} end
+    if not preserveDeliveries then state.QuestDeliveries, state.ItemDebits = {}, {} end
+    state.SelfResurrect = nil
     state.ExternalContexts, state.IgnorePushedUntil = {}, 0
     state.RepairCost = GetRepairAllCost()
     state.TaxiCosts = {}
@@ -343,24 +348,45 @@ local function ResetRuntime(preserveDeliveries)
     end
 end
 
+local function CaptureCast(spellID, guid)
+    local state, items = Module.State, {}
+    for itemID, item in pairs(PerHour.Consumption:Candidates(spellID, state.Inventory)) do
+        items[itemID] = { count = item.count, link = item.link, debits = state.ItemDebits[itemID] or 0 }
+    end
+    if not next(items) then return end
+    local cast = { at = GetTime(), items = items, spellID = spellID, guid = guid }
+    table.insert(state.Casts, cast)
+    return cast
+end
+
 local function ReconcileCasts(current)
-    for spellID, cast in pairs(Module.State.Casts) do
-        if GetTime() - cast.at > (cast.succeeded and 2 or 60) or ExternalItems() then
-            Module.State.Casts[spellID] = nil
+    local state, index = Module.State, 1
+    for guid, at in pairs(state.LastCasts) do
+        if GetTime() - at > 60 then state.LastCasts[guid] = nil end
+    end
+    while index <= #state.Casts do
+        local cast, remove = state.Casts[index], false
+        if GetTime() - cast.at > ((cast.succeeded or cast.selfResurrect) and 2 or 60) or ExternalItems() then
+            remove = true
         elseif cast.succeeded then
             local consumed, ambiguous
             for itemID, before in pairs(cast.items) do
                 local count = current[itemID] and current[itemID].count or 0
-                if count < before.count then
+                local debits = (state.ItemDebits[itemID] or 0) - before.debits
+                if before.count - count - debits > 0 and (state.InventoryLosses[itemID] or 0) > 0 then
                     if consumed then ambiguous = true end
                     consumed = before
                 end
             end
             if consumed then
-                Module.State.Casts[spellID] = nil
+                remove = true
                 if not ambiguous then Record("consumable", 0, consumed.link, 1, -1) end
             end
         end
+        if remove then
+            if state.SelfResurrect == cast then state.SelfResurrect = nil end
+            table.remove(state.Casts, index)
+        else index = index + 1 end
     end
 end
 
@@ -373,7 +399,7 @@ local function ExpectedInventoryLoss(itemID)
     end
     if Running() and not ExternalItems() then
         for _, cast in pairs(state.Casts) do
-            if cast.items[itemID] and now - cast.at <= (cast.succeeded and 2 or 60) then return true end
+            if cast.items[itemID] and now - cast.at <= ((cast.succeeded or cast.selfResurrect) and 2 or 60) then return true end
         end
     end
     return false
@@ -420,7 +446,8 @@ Module.CustomReset = function()
     Module.State.InventoryLosses = {}
     Module.State.ExternalContexts, Module.State.IgnorePushedUntil = {}, 0
     Module.State.QuestItems = {}
-    Module.State.QuestDelivery, Module.State.QuestDeliveries, Module.State.QuestDeliveryCounts = nil, {}, {}
+    Module.State.QuestDelivery, Module.State.QuestDeliveries, Module.State.ItemDebits = nil, {}, {}
+    Module.State.SelfResurrect = nil
     if PerHour.SessionPanels then PerHour.SessionPanels:Invalidate() end
 end
 
@@ -564,6 +591,7 @@ Module.CustomOnEvent = function(self, event, ...)
         state.ExternalContexts[context] = not closed or nil
         if closed then state.IgnorePushedUntil = GetTime() + 1 end
         state.Casts = {}
+        state.SelfResurrect = nil
         state.QuestItems = {}
         state.QuestDelivery = nil
         state.RepairCost = GetRepairAllCost()
@@ -618,7 +646,13 @@ Module.CustomOnEvent = function(self, event, ...)
         return
     end
     if not Running() then return end
-    if event == "QUEST_PROGRESS" or event == "QUEST_COMPLETE" or event == "QUEST_ITEM_UPDATE" then
+    if event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
+        local cast = state.SelfResurrect
+        if cast and GetTime() - cast.at <= 2 and UnitIsDeadOrGhost and not UnitIsDeadOrGhost("player") then
+            cast.succeeded, cast.at = true, GetTime()
+            ReconcileInventory(Inventory())
+        end
+    elseif event == "QUEST_PROGRESS" or event == "QUEST_COMPLETE" or event == "QUEST_ITEM_UPDATE" then
         if event ~= "QUEST_ITEM_UPDATE" or state.QuestDelivery then
             CaptureQuestDelivery(event ~= "QUEST_PROGRESS")
         end
@@ -671,32 +705,46 @@ Module.CustomOnEvent = function(self, event, ...)
     elseif event:match("^UNIT_SPELLCAST_") then
         local spellID = event == "UNIT_SPELLCAST_SENT" and fourth or third
         if not Readable(first, "string") or first ~= "player" or not Integer(spellID) then return end
+        local guid = event == "UNIT_SPELLCAST_SENT" and third or second
+        if not Readable(guid, "string") or guid == "" then guid = nil end
+        local cast, castIndex
+        for index, pending in ipairs(state.Casts) do
+            if (guid and pending.guid == guid) or (not guid and pending.spellID == spellID and not pending.succeeded) then
+                cast, castIndex = pending, index
+                break
+            end
+        end
         if event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED" then
-            local pending = state.Casts[spellID]
-            if pending and not pending.succeeded then state.Casts[spellID] = nil end
+            if cast and not cast.succeeded then table.remove(state.Casts, castIndex) end
             return
         end
         if ExternalItems() then return end
         -- A player action can arrive before the deferred discovery callback.
         -- Capture its inventory baseline before matching a consumable's spell.
         if state.InventoryRefreshToken then ReconcileInventory(Inventory()) end
-        if event == "UNIT_SPELLCAST_SUCCEEDED" and Readable(second, "string")
-            and state.LastCasts[spellID] == second then return end
-        local cast = state.Casts[spellID]
-        if event == "UNIT_SPELLCAST_SENT" or not cast then
-            cast = { at = GetTime(), items = {} }
-            for itemID, item in pairs(state.Inventory) do
-                if item.spellID == spellID then cast.items[itemID] = item end
-            end
-            if not next(cast.items) then return end
-            state.Casts[spellID] = cast
-        end
+        if guid and state.LastCasts[guid] then return end
+        if not cast then cast = CaptureCast(spellID, guid) end
+        if not cast then return end
         if event == "UNIT_SPELLCAST_SUCCEEDED" then
-            if Readable(second, "string") then state.LastCasts[spellID] = second end
+            if guid then state.LastCasts[guid] = GetTime() end
             cast.succeeded, cast.at = true, GetTime()
             ReconcileInventory(Inventory())
         end
     end
+end
+
+-- Reincarnation is a self-resurrection action, not a normal player cast. Only
+-- observe its native button/API; require revival and an actual Ankh loss.
+if C_DeathInfo and C_DeathInfo.UseSelfResurrectOption then
+    hooksecurefunc(C_DeathInfo, "UseSelfResurrectOption", function(optionType, spellID)
+        if PerHour.Modules.Gold ~= Module or not Running() or ExternalItems() then return end
+        if not Integer(optionType) or not Integer(spellID) or optionType ~= Enum.SelfResurrectOptionType.Spell
+            or (spellID ~= 20608 and spellID ~= 21169) then return end
+        local state = Module.State
+        if state.SelfResurrect then return end
+        state.SelfResurrect = CaptureCast(spellID)
+        if state.SelfResurrect then state.SelfResurrect.selfResurrect = true end
+    end)
 end
 
 local function ExpenseIntent(source, maximum, exact)
