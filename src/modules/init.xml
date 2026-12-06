@@ -4,5 +4,6 @@
     <Script file="Reputation.lua" />
     <Script file="Honor.lua" />
     <Script file="Experience.lua" />
+    <Script file="Consumption.lua" />
     <Script file="Gold.lua" />
 </Ui>

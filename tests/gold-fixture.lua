@@ -11,6 +11,11 @@ LOOT_ITEM_PUSHED_SELF, LOOT_ITEM_PUSHED_SELF_MULTIPLE = "You receive item: %s.",
 
 function fixture.link(id) return "|cffffffff|Hitem:" .. id .. ":0:0:0|h[Item " .. id .. "]|h|r" end
 function GetMoney() return fixture.money end
+function GetInventoryItemID(unit, slot)
+    assert(unit == "player" and slot == 0, "consumption only reads equipped ammunition")
+    return fixture.ammo
+end
+function UnitIsDeadOrGhost(unit) return fixture.dead or false end
 function GetServerTime() return 1795262400 + math.floor(GetTime()) end
 function GetQuestID() return fixture.questID or 0 end
 function GetNumQuestItems() return #(fixture.requiredItems or {}) end
@@ -37,6 +42,13 @@ function GetMoneyString(copper)
 end
 Enum = Enum or {}
 Enum.CurrencyType = {Copper=1,Silver=2,Gold=3}
+Enum.SelfResurrectOptionType = {Spell=0,Item=1}
+C_DeathInfo = {UseSelfResurrectOption=function() end}
+C_PetInfo = {CanPetEatItem=function(id) return fixture.items[id] and fixture.items[id].petFood or false end}
+C_Spell = {
+    GetSpellName=function(id) return fixture.spells and fixture.spells[id] end,
+    IsRangedAutoAttackSpell=function(id) return id == 75 or id == 3018 end,
+}
 MoneyFormatterPresets = {CompactWithZero={}}
 MoneyFormatterUtil = {FormatDenomination=function(config,denomination,amount)
     assert(config == MoneyFormatterPresets.CompactWithZero,"single coins use the native compact preset")
@@ -86,6 +98,7 @@ function fixture.reset()
     fixture.money, fixture.items, fixture.bags, fixture.requests = 1000000, {}, {}, {}
     fixture.repairCost, fixture.taxiCost, fixture.repairMode = 0, 0, false
     fixture.questID, fixture.requiredItems = nil, {}
+    fixture.ammo, fixture.dead, fixture.spells = nil, false, {}
     MailFrame, TradeFrame, MerchantFrame, BankFrame = nil, nil, nil, nil
 end
 return fixture
